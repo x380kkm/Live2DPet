@@ -1,0 +1,6 @@
+{
+  "op": "patch",
+  "id": "toolbox",
+  "html": "<section class=\"route\"><div class=\"tag\">刚刚更新</div><h3>还差 2 份木材</h3><p>仓库存量从 7 增至 10，目标为 12。</p></section><div class=\"pair\"><button data-action=\"progress\"></button><button data-action=\"plan\"></button></div>",
+  "theme": { "accent": "#2b776f" }
+}

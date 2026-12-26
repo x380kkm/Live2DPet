@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.log
+.local/
+.env
+.env.*
+!.env.example
+/runtime.json
+/control.json
+/connectors.json
+/data-sources.json
+/preferences.json
+__pycache__/
+*.pyc
+.venv/
+coverage/

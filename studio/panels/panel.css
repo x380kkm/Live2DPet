@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 10px; user-select: none; background: transparent; overflow: hidden;
+    font-family: "Segoe UI Variable", "Microsoft YaHei UI", sans-serif; }
+#panel { background: var(--background); color: var(--color); border-radius: var(--radius);
+    border: 1px solid color-mix(in srgb, var(--muted) 23%, transparent);
+    box-shadow: 0 3px 9px #15122b26; overflow: hidden; }
+header { display: flex; align-items: center; gap: 5px; height: 36px; padding: 4px 8px 3px 14px;
+    color: var(--muted); font-size: 11px; font-weight: 600; -webkit-app-region: drag; }
+header > svg { width: 16px; height: 16px; color: var(--accent); }
+#kind { white-space: nowrap; }
+#collapsed-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--color); margin-left: 7px; font-size: 12px; }
+header button { -webkit-app-region: no-drag; background: none; color: inherit; width: 25px; height: 25px;
+    border: none; padding: 4px; cursor: pointer; display: grid; place-items: center; border-radius: 7px; }
+header button:hover { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--color); }
+header button svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#fold[aria-expanded="false"] svg { transform: rotate(180deg); }
+#viewport { contain: layout paint style; isolation: isolate; overflow: hidden auto; max-height: var(--max-height);
+    scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+#surface { contain: layout paint style; -webkit-app-region: no-drag; }

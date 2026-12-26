@@ -1,0 +1,12 @@
+{
+  "connectors": {
+    "journal": {
+      "transport": "stdio",
+      "command": "C:/Program Files/nodejs/node.exe",
+      "args": ["D:/AliceVTB/examples/special-mcp/server.cjs"],
+      "readTools": ["journal.page", "journal.swatch", "journal.lookup"],
+      "writeTools": ["journal.select"],
+      "timeoutMs": 8000
+    }
+  }
+}

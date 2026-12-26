@@ -1,0 +1,33 @@
+{
+  "id": "spire",
+  "name": "Slay the Spire · 杀戮尖塔",
+  "description": "连接社区 CommunicationMod 桥. 仅在当前局面允许时返回出牌、选择等动作.",
+  "adapter": "bridge",
+  "settleMs": 450,
+  "config": {
+    "baseUrl": "http://127.0.0.1:8766",
+    "observe": { "path": "/state" },
+    "actions": {
+      "play": { "path": "/play", "params": { "card": "card" } },
+      "play_target": { "path": "/play_target", "params": { "card": "card", "target": "target" } },
+      "choose": { "path": "/choose", "params": { "index": "index" } },
+      "end": { "path": "/end" },
+      "proceed": { "path": "/proceed" },
+      "cancel": { "path": "/cancel" }
+    }
+  },
+  "actions": [
+    { "id": "play", "label": "打出手牌", "params": { "card": { "type": "integer", "min": 1, "max": 10 } } },
+    {
+      "id": "play_target", "label": "指定目标出牌",
+      "params": {
+        "card": { "type": "integer", "min": 1, "max": 10 },
+        "target": { "type": "integer", "min": 0, "max": 31 }
+      }
+    },
+    { "id": "choose", "label": "选择选项", "params": { "index": { "type": "integer", "min": 0, "max": 255 } } },
+    { "id": "end", "label": "结束回合" },
+    { "id": "proceed", "label": "继续" },
+    { "id": "cancel", "label": "取消 / 跳过", "description": "按界面决定行为, 可能会跳过奖励." }
+  ]
+}

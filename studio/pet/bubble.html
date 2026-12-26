@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'">
+  <title>AliceVTB · 气泡</title>
+  <link rel="stylesheet" href="bubble.css">
+  <script defer src="pages.js"></script>
+  <script defer src="bubble.js"></script>
+</head>
+<body data-shown="false">
+  <main class="chat-frame">
+    <div class="sheet"><img class="frame-bg" src="../../assets/dialog-frame.png" alt=""></div>
+    <div id="payload" aria-live="polite">
+      <div id="intent"></div>
+      <div id="message-text"></div>
+    </div>
+    <div id="pages"></div>
+    <div class="tail" aria-hidden="true"></div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,105 @@
+.alice-avatar {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+    line-height: 0;
+}
+
+.alice-avatar > canvas, .alice-avatar > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The drawing keeps its feet on the lower edge when it stretches. */
+.alice-avatar > * { transform-origin: 50% 100%; transition: filter .5s ease; }
+/* Hit testing only finds painted shapes. The container handles the events. */
+.alice-avatar > svg * { pointer-events: auto; }
+
+.alice-avatar[data-live] > svg, .alice-avatar :is(.alice-smile, .alice-rest) { display: none; }
+.alice-avatar[data-emotion="happy"] .alice-smile,
+.alice-avatar[data-pose="offline"] .alice-rest { display: initial; }
+.alice-avatar:is([data-emotion="happy"], [data-pose="offline"]) .alice-eyes { visibility: hidden; }
+
+.alice-avatar :is(.alice-attention, .alice-face, .alice-pupils) {
+    transition: transform .13s ease-out, translate .45s ease-in-out, rotate .45s ease-in-out;
+    transform-origin: 230px 285px;
+}
+
+.alice-avatar .alice-head {
+    transform-origin: 230px 285px;
+    translate: 0 calc(var(--voice, 0) * -6px);
+    transition: translate .08s linear;
+    animation: alice-head 5.2s ease-in-out infinite;
+}
+
+.alice-avatar .alice-body {
+    transform-origin: 230px 480px;
+    animation: alice-breathe 5.2s ease-in-out infinite;
+}
+
+.alice-avatar .alice-locks {
+    transform-origin: 230px 160px;
+    animation: alice-sway 5.2s .18s ease-in-out infinite;
+}
+
+.alice-avatar .alice-eyes {
+    transform-origin: 230px 212px;
+    animation: alice-blink 5.4s infinite;
+}
+
+.alice-avatar .alice-brows, .alice-avatar .alice-brows path {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform .22s ease;
+}
+
+.alice-avatar[data-emotion="surprised"] .alice-brows { transform: translateY(-10px); }
+.alice-avatar[data-emotion="focused"] .alice-brows { transform: translateY(6px); }
+.alice-avatar[data-emotion="focused"] .alice-brows path:first-child,
+.alice-avatar[data-emotion="sad"] .alice-brows path:last-child { transform: rotate(17deg); }
+.alice-avatar[data-emotion="focused"] .alice-brows path:last-child,
+.alice-avatar[data-emotion="sad"] .alice-brows path:first-child { transform: rotate(-17deg); }
+.alice-avatar[data-emotion="happy"] .alice-brows { transform: translateY(-3px); }
+.alice-avatar[data-emotion="neutral"][data-pose="thinking"] .alice-brows { transform: translateY(-6px); }
+.alice-avatar[data-emotion="neutral"][data-pose="acting"] .alice-brows { transform: translateY(4px); }
+.alice-avatar[data-pose="offline"] .alice-brows { transform: translateY(7px); }
+
+/* The headphones light up while the character listens and go dark when nobody is connected. */
+.alice-avatar .alice-light { transition: stroke .4s ease; }
+.alice-avatar[data-pose="listening"] .alice-light { animation: alice-light 1.9s ease-in-out infinite; }
+.alice-avatar[data-pose="offline"] .alice-light { stroke: #7f87ad; }
+.alice-avatar[data-pose="offline"] > * { filter: saturate(.72) brightness(.96); }
+.alice-avatar[data-pose="offline"] :is(.alice-head, .alice-body) { animation-duration: 7.5s; }
+
+@keyframes alice-head {
+    0%, 100% { transform: translateY(1px) rotate(-1.2deg); }
+    50% { transform: translateY(-4px) rotate(1deg); }
+}
+
+@keyframes alice-breathe {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(1.018); }
+}
+
+@keyframes alice-sway {
+    0%, 100% { transform: rotate(-1.3deg); }
+    50% { transform: rotate(1.5deg); }
+}
+
+@keyframes alice-blink {
+    0%, 40%, 44%, 89%, 93%, 100% { transform: scaleY(1); }
+    42%, 91% { transform: scaleY(.075); }
+}
+
+@keyframes alice-light {
+    0%, 100% { stroke: #59c9bb; }
+    50% { stroke: #dcfff8; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alice-avatar :is(.alice-body, .alice-head, .alice-eyes, .alice-locks, .alice-light) { animation: none; }
+    .alice-avatar :is(.alice-brows, .alice-brows path, .alice-attention, .alice-face, .alice-pupils, .alice-head) { transition: none; }
+}

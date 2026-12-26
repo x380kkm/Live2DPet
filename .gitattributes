@@ -1,0 +1,4 @@
+# 逐字节核对过的文件, 换行符也不能改.
+adapters/maa/ocr/* -text -diff
+*.png binary
+*.ico binary

@@ -1,0 +1,70 @@
+AliceVTB
+
+This project is derived from the original Live2DPet, which stays available in
+the main branch of this repository. Its MIT copyright and permission notice are
+retained in LICENSE.
+
+In this repository
+
+* libs/pixi.min.js is PixiJS 7.4.3, MIT. The notice is in the file.
+  https://github.com/pixijs/pixijs
+* studio/avatar/pixi-safe.js contains the browser extension from
+  @pixi/unsafe-eval 7.4.3, MIT. The license is included in that file.
+* assets/dialog-frame.png is the dialogue frame of the original Live2DPet.
+* adapters/maa/ocr holds the text recognition model PP-OCRv6 tiny. It comes
+  unmodified from MaaCommonAssets (MIT) at the revision in
+  adapters/maa/release.json. The model was made by the PaddleOCR project,
+  Copyright PaddlePaddle Authors, Apache-2.0. Both licenses are next to it.
+  https://github.com/MaaXYZ/MaaCommonAssets
+  https://github.com/PaddlePaddle/PaddleOCR
+* characters/tsumugi.json and characters/tsumugi.psd.json are unofficial fan
+  works about Kasukabe Tsumugi, (C) KASUKABE project. They are not covered by
+  the MIT license. See characters/README.md.
+
+Installed from npm, and contained in the Windows program
+
+* MaaFramework 6.0.0 and its Node binding (@maaxyz/maa-node), LGPL-3.0. They are
+  used unmodified as separate files, in the program under
+  resources/app.asar.unpacked/node_modules/@maaxyz. To replace them, build the
+  program from this source with another version. The texts of the LGPL and the
+  GPL are in the folder licenses.
+  https://github.com/MaaXYZ/MaaFramework
+  The package brings along OpenCV (Apache-2.0), ONNX Runtime (MIT), FastDeploy
+  (Apache-2.0), Dawn (BSD-3-Clause), ViGEmClient (MIT), and DirectML and the
+  DirectX Shader Compiler, (C) Microsoft Corporation, under their own terms.
+  https://github.com/opencv/opencv
+  https://github.com/microsoft/onnxruntime
+  https://github.com/PaddlePaddle/FastDeploy
+  https://dawn.googlesource.com/dawn
+  https://github.com/nefarius/ViGEmClient
+  https://github.com/microsoft/DirectML
+  https://github.com/microsoft/DirectXShaderCompiler
+* Electron, MIT. Electron and Chromium come with their own notices, which are
+  part of the program.
+* The MCP TypeScript SDK (MIT), Zod (MIT) and sharp (Apache-2.0), which uses
+  libvips and other libraries with separate licenses. package-lock.json lists
+  every dependency and its version.
+  https://sharp.pixelplumbing.com/install/#licences
+
+Not included
+
+* Live2D Cubism Core and the Cubism Web Framework in pixi-live2d-display belong
+  to Live2D Inc. and have their own terms. Users who want to show Live2D models
+  get them from the official places after accepting these terms, see
+  docs/avatar.md.
+  https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html
+  https://www.live2d.com/eula/live2d-open-software-license-agreement_en.html
+  https://github.com/guansss/pixi-live2d-display
+* Hiyori sample data is owned and copyrighted by Live2D Inc. An optional script
+  obtains it directly from Live2D.
+  https://www.live2d.com/eula/live2d-sample-model-terms_en.html
+* VOICEVOX and its voice libraries have separate terms. Credit the actual voice
+  character used, for example VOICEVOX:ずんだもん.
+  https://voicevox.hiroshiba.jp/term/
+* Universal Game MCP (UGM), MIT. The installer checks out the repository,
+  including its license, at the revision in adapters/ugm/release.json.
+  https://github.com/QuafdaPoet/universal-game-mcp
+* The Gymnasium and CommunicationMod examples communicate with separately
+  installed software. No game, save or game asset is bundled.
+  https://github.com/Farama-Foundation/Gymnasium
+  https://github.com/ForgottenArbiter/CommunicationMod

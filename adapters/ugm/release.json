@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/QuafdaPoet/universal-game-mcp.git",
+  "revision": "85abd3e093d6856125744a0a89d96f158c895e22",
+  "version": "2.0.0.dev0",
+  "serverSha256": "fe0e2ff23e516457a65ca469e1191bdab8af0a4941396f2210c0c2e9498c8481",
+  "fixtureSha256": "0a3260223ed73670c9c9d26823aad07c08ebca2804114a8e935430144ce9ffe8",
+  "requirementsSha256": "17f4d7253211e97f20944c2f75b2e3a7169716e49b53b2ed7ac9011942a92e3a"
+}

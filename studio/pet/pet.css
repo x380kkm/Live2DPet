@@ -1,0 +1,180 @@
+html, body, #pet-container, #avatar {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    user-select: none;
+    overflow: hidden;
+}
+
+body { background: transparent; }
+body[data-background="green"] { background: #00ff00; }
+body[data-background="night"] { background: #1d233c; }
+#pet-container { position: relative; }
+#avatar { cursor: grab; touch-action: none; }
+#avatar:active { cursor: grabbing; }
+
+.controls {
+    position: absolute;
+    right: 8px;
+    bottom: 7px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .16s ease-in;
+}
+
+body[data-near="true"] .controls, .controls:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+.controls button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: #fffffff2;
+    border: 1px solid #cfd2df;
+    color: #393a55;
+    border-radius: 50%;
+    box-shadow: 0 1px 5px #25284030;
+    cursor: pointer;
+}
+
+.controls svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+    fill: none;
+}
+
+.controls button:hover { color: #245d57; background: #ddfff5; }
+.controls #btn-close:hover { color: #954059; background: #ffe5ee; }
+.controls button:disabled { opacity: .5; cursor: default; }
+
+/* Small drawings next to the head show what the AI is doing. They never take part in hit testing. */
+#marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.mark {
+    --play: paused;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity .2s ease, visibility 0s .2s, translate .32s cubic-bezier(.3, 1.4, .5, 1);
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+body[data-ai="listening"][data-speaking="false"] .mark.listening,
+body[data-ai="thinking"][data-speaking="false"]:not([data-thought="true"]) .mark.thinking,
+body[data-ai="offline"][data-speaking="false"] .mark.offline,
+body[data-ai="acting"] .mark.acting { --play: running; visibility: visible; opacity: 1; transition-delay: 0s; }
+
+/* The outline keeps thin strokes readable above dark and bright games. */
+.mark.listening, .mark.offline { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.mark.listening { stroke: #35b3a4; stroke-width: 3.4; }
+.mark.listening path { animation: wave 1.9s ease-in-out infinite var(--play); }
+.mark.listening path:nth-child(2) { animation-delay: .18s; }
+.mark.listening path:nth-child(3) { animation-delay: .36s; }
+body[data-model="live2d"] .mark.listening { translate: -18px 0; }
+
+.mark.thinking { fill: #fff; stroke: #5b5f8c; stroke-width: 2.2; }
+.mark.thinking .dot { fill: #7c83c4; stroke: none; animation: ponder 1.3s ease-in-out infinite var(--play); }
+.mark.thinking .dot:nth-of-type(4) { animation-delay: .17s; }
+.mark.thinking .dot:nth-of-type(5) { animation-delay: .34s; }
+
+.mark.offline { stroke: #5f6594; stroke-width: 3.2; }
+.mark.offline path { animation: doze 3.6s ease-in-out infinite var(--play); }
+.mark.offline path:nth-child(2) { animation-delay: .5s; }
+.mark.offline path:nth-child(3) { animation-delay: 1s; }
+
+.mark.acting { stroke: #34375a; stroke-width: 2.4; translate: 0 34px; }
+body[data-ai="acting"] .mark.acting { translate: 0 0; }
+.mark.acting .hand { fill: #ffe9de; }
+.mark.acting .sleeve { fill: #454b77; }
+.mark.acting .case { fill: #eef0ff; }
+.mark.acting .cross { stroke-width: 4.6; }
+.mark.acting .key { fill: #8ef0dd; stroke-width: 1.2; }
+.mark.acting .lamp { stroke: #58dcc8; stroke-width: 3; }
+.mark.acting .pad { transform-origin: 150px 285px; animation: press .74s ease-in-out infinite var(--play); }
+/* The hands of a Live2D model stay below the edge of the window, together with the grips. */
+body[data-model="live2d"] .mark.acting .hand { display: none; }
+body[data-model="live2d"][data-ai="acting"] .mark.acting { translate: 0 15px; }
+
+/* What the hands do, for viewers. It takes the place of the drawn gamepad. */
+#keys {
+    position: absolute;
+    left: 50%;
+    bottom: 1.5vw;
+    display: none;
+    align-items: flex-end;
+    width: max-content;
+    gap: 2.4vw;
+    padding: 1.8vw 2.4vw;
+    border-radius: 3.4vw;
+    background: #1f2338d9;
+    box-shadow: 0 .6vw 2vw #1f233850;
+    translate: -50% 0;
+    pointer-events: none;
+}
+body[data-inputs="true"] #keys[data-shown="true"] { display: flex; }
+body[data-inputs="true"]:has(#keys[data-shown="true"]) .mark.acting { display: none; }
+#keys .caps { display: flex; align-items: flex-end; gap: 2.4vw; }
+#keys .move { display: grid; grid-template-columns: repeat(3, auto); gap: .9vw; }
+#keys .move > :first-child { grid-column: 2; }
+#keys .move > :nth-child(2) { grid-column: 1; }
+#keys .more { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: .9vw; }
+#keys kbd {
+    box-sizing: border-box;
+    min-width: 7.6vw;
+    height: 7.6vw;
+    padding: 0 1.5vw;
+    border-radius: 1.7vw;
+    background: #3b4163;
+    box-shadow: inset 0 -.7vw 0 #00000040;
+    color: #cfd4f2;
+    font: 700 3.7vw/7.2vw "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+    text-align: center;
+    white-space: nowrap;
+    transition: background-color .16s ease-out, color .16s ease-out;
+}
+#keys kbd.on { background: #ffb443; box-shadow: none; color: #3a2300; translate: 0 .4vw; transition: none; }
+#keys kbd[data-key="type"]:not(.on) { display: none; }
+#keys .mouse { width: 9.6vw; height: 14vw; fill: none; stroke: #cfd4f2; stroke-width: 1.8; stroke-linecap: round; }
+#keys .mouse .shell { fill: #3b4163; }
+#keys .mouse :is(.left, .right) { fill: transparent; stroke: none; transition: fill .16s ease-out; }
+#keys .mouse .wheel { stroke-width: 2.6; }
+#keys .mouse.click .left, #keys .mouse.drag:not(.rclick, .mclick) .left, #keys .mouse.rclick .right { fill: #ffb443; transition: none; }
+#keys .mouse:is(.scroll, .mclick) .wheel { stroke: #ffb443; }
+#keys .mouse.drag { animation: haul .5s ease-in-out infinite alternate; }
+
+#heard {
+    position: absolute;
+    top: 2.5%;
+    left: 3%;
+    padding: .28em .62em;
+    border: 2px solid #f2a9c4;
+    border-radius: 1.1em 1.1em .35em 1.1em;
+    background: #fffafd;
+    color: #a34a70;
+    font: 700 max(5.6vw, 13px)/1.25 "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    white-space: pre;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    scale: .6;
+    transform-origin: 90% 100%;
+    transition: opacity .16s ease, scale .16s ease;
+}
+#heard[data-shown="true"] { opacity: 1; scale: 1; transition: opacity .07s ease, scale .18s cubic-bezier(.3, 1.7, .5, 1); }
+#heard[data-offline="true"] { border-color: #b9bdd8; color: #5d6189; font-size: max(4.4vw, 11px); font-weight: 600; }
+
+@keyframes wave { 0%, 100% { opacity: .25; } 45% { opacity: 1; } }
+@keyframes ponder { 0%, 60%, 100% { translate: 0 0; opacity: .5; } 30% { translate: 0 -4px; opacity: 1; } }
+@keyframes haul { from { translate: -.7vw 0; } to { translate: .7vw 0; } }
+@keyframes doze { 0%, 100% { opacity: .35; translate: 0 3px; } 50% { opacity: 1; translate: 0 -3px; } }
+@keyframes press { 0%, 100% { rotate: -1.6deg; } 50% { rotate: 1.8deg; translate: 0 2px; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .controls, .mark, #heard { transition: none; }
+    .mark * { animation: none !important; }
+}

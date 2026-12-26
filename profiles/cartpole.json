@@ -1,0 +1,23 @@
+{
+  "id": "cartpole",
+  "name": "CartPole · 平衡杆",
+  "description": "Gymnasium 离散动作示例. 通过本机端口或 SSH 转发连接已启动的桥.",
+  "adapter": "bridge",
+  "settleMs": 0,
+  "cacheMs": 250,
+  "config": {
+    "baseUrl": "http://127.0.0.1:8765",
+    "observe": { "path": "/state" },
+    "capture": { "path": "/frame" },
+    "actions": {
+      "left": { "path": "/step", "body": { "action": 0 } },
+      "right": { "path": "/step", "body": { "action": 1 } },
+      "reset": { "path": "/reset" }
+    }
+  },
+  "actions": [
+    { "id": "left", "label": "向左施力" },
+    { "id": "right", "label": "向右施力" },
+    { "id": "reset", "label": "开始新一局", "description": "当前局会结束, 累计奖励清零." }
+  ]
+}

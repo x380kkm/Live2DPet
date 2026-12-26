@@ -1,0 +1,17 @@
+{
+  "op": "set",
+  "id": "toolbox",
+  "kind": "menu",
+  "title": "旅途手记",
+  "html": "<section class=\"route\"><div class=\"tag\">当前目标</div><h3>修理东侧的木桥</h3><p>已核对仓库 · 等待新的进度</p></section><div class=\"pair\"><button data-action=\"progress\"></button><button data-action=\"plan\"></button></div>",
+  "css": ".title { font-family: Georgia, 'Microsoft YaHei UI', serif; font-size: 22px; letter-spacing: 1px; } .route { border-radius: 12px; padding: 15px; background: linear-gradient(115deg, #34466b, #39335c); border: 1px solid #556088; } .tag { font-size: 11px; color: #c0d9ff; letter-spacing: 2px; } .route h3 { color: #ffffff; font-size: 17px; margin: 5px 0; } .route p { color: #c7c7e3; font-size: 12px; } .pair { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pair button { text-align: left; min-height: 60px; padding: 10px 14px; } .pair button:hover { background: #445576; }",
+  "buttons": [
+    { "id": "progress", "label": "核对进度", "hint": "对照最近存档" },
+    { "id": "plan", "label": "下一步", "hint": "查看当前计划" },
+    { "id": "hint", "label": "只给我一条提示", "style": "primary" }
+  ],
+  "theme": {
+    "palette": "night", "position": "top-left", "width": 324, "radius": 20,
+    "accent": "#6557c4", "button": "#303952", "buttonText": "#e0eaff", "columns": 1, "gap": 12
+  }
+}

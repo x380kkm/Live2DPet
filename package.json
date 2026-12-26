@@ -1,0 +1,87 @@
+{
+  "name": "alicevtb",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local MCP server that lets an AI play games and talk through a desktop character",
+  "author": "x380kkm",
+  "license": "MIT",
+  "homepage": "https://github.com/x380kkm/Live2DPet",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/x380kkm/Live2DPet.git"
+  },
+  "bugs": "https://github.com/x380kkm/Live2DPet/issues",
+  "main": "studio/entry.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node launch.js",
+    "dev": "node launch.js --dev",
+    "service": "node bin/service.cjs",
+    "alice": "node bin/alice.cjs",
+    "mcp": "node bin/alice-mcp.cjs",
+    "icon": "node scripts/build-icon.cjs",
+    "avatar:sample": "node scripts/fetch-avatar.cjs",
+    "test": "node --test \"tests/*.test.js\"",
+    "test:studio": "node scripts/check-studio.cjs",
+    "test:hands": "node scripts/check-hands.cjs",
+    "test:player": "node scripts/check-player.cjs",
+    "test:portable": "node scripts/check-portable.cjs && node scripts/check-service.cjs",
+    "docs:preview": "node scripts/build-preview.cjs",
+    "build": "electron-builder --win portable",
+    "build:dir": "electron-builder --win dir"
+  },
+  "dependencies": {
+    "@maaxyz/maa-node": "6.0.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "electron": "^42.4.0",
+    "electron-builder": "^26.15.3"
+  },
+  "overrides": {
+    "node-gyp": "^13.0.0",
+    "@mapbox/node-pre-gyp": "^2.0.3",
+    "tar": "^8.1.12"
+  },
+  "build": {
+    "appId": "com.x380kkm.alicevtb",
+    "productName": "AliceVTB",
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "runtime/**/*",
+      "studio/**/*",
+      "bin/**/*",
+      "adapters/**/*",
+      "profiles/**/*",
+      "characters/**/*",
+      "skills/**/*",
+      "!**/__pycache__/**",
+      "LICENSE",
+      "THIRD-PARTY-NOTICES",
+      "licenses/**/*",
+      "assets/**/*",
+      "libs/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/sharp/**",
+      "node_modules/@img/**",
+      "node_modules/@maaxyz/**",
+      "adapters/maa/ocr/**"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "assets/app-icon.ico",
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "AliceVTB.exe"
+    }
+  }
+}

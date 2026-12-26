@@ -1,0 +1,89 @@
+html, body, .chat-frame {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: transparent;
+    user-select: none;
+}
+
+body {
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    color: #463f50;
+    text-align: center;
+}
+
+/* A new line starts from an empty window. Only the end of a line fades out. */
+.chat-frame { position: relative; opacity: 0; scale: .92; transform-origin: 50% 100%; }
+body[data-side="left"] .chat-frame { transform-origin: 90% 100%; }
+body[data-side="right"] .chat-frame { transform-origin: 10% 100%; }
+body[data-shown="false"] .chat-frame { transition: opacity .05s linear; }
+body[data-shown="true"] .chat-frame {
+    opacity: 1;
+    scale: 1;
+    transition: opacity .09s linear, scale .2s cubic-bezier(.3, 1.5, .5, 1);
+}
+.sheet { position: absolute; inset: 0; }
+.frame-bg { width: 100%; height: 100%; }
+#payload {
+    position: absolute;
+    top: 47%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: max-content;
+    overflow-wrap: anywhere;
+    line-break: strict;
+}
+
+#intent, #message-text { white-space: pre-wrap; }
+#intent { color: #995372; font-size: 13px; font-weight: 600; line-height: 19px; }
+#intent:not(:empty)::before { content: '✦ '; color: #bc718d; }
+#intent:not(:empty) + #message-text:not(:empty) { margin-top: 4px; }
+#message-text { font-size: 15px; line-height: 23px; font-weight: 500; }
+#pages {
+    position: absolute;
+    bottom: 16%;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #9f6981;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    line-height: 12px;
+}
+body[data-paged="true"] #payload { top: 44%; }
+body:not([data-paged="true"]) #pages { display: none; }
+
+/* A thought is a small lavender note with rounded corners, so that nobody mistakes it for spoken words. */
+.tail { display: none; }
+body[data-style="thought"] .sheet {
+    inset: 3px 26px 17px;
+    border: 1.5px solid #c4bfe6;
+    border-radius: 22px;
+    background: #f6f4ff;
+    overflow: hidden;
+}
+body[data-style="thought"] .frame-bg { filter: hue-rotate(274deg) saturate(.8); opacity: .5; }
+body[data-style="thought"] #payload { top: calc(50% - 7px); }
+body[data-style="thought"] #message-text { color: #6f6a94; font-size: 13px; line-height: 19px; font-weight: 400; }
+body[data-style="thought"] #pages { display: none; }
+body[data-style="thought"] .tail { display: block; }
+.tail, .tail::before {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border: 1.5px solid #c4bfe6;
+    border-radius: 50%;
+    background: #f6f4ff;
+    box-sizing: border-box;
+}
+.tail::before { content: ""; width: 7px; height: 7px; bottom: -8px; }
+.tail { bottom: 11px; }
+body[data-side="left"] .tail { right: 14px; }
+body[data-side="left"] .tail::before { left: 11px; }
+body[data-side="right"] .tail { left: 14px; }
+body[data-side="right"] .tail::before { right: 11px; }
+body[data-side="top"] .tail { left: calc(50% - 5px); bottom: 6px; }
+body[data-side="top"] .tail::before { left: 3px; bottom: -7px; }
+body[data-side="bottom"] .tail { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .chat-frame { scale: 1 !important; transition: none !important; } }

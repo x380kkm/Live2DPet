@@ -1,0 +1,12 @@
+{
+  "maaNode": "6.0.0",
+  "ocr": {
+    "name": "PP-OCRv6 tiny",
+    "source": "https://raw.githubusercontent.com/MaaXYZ/MaaCommonAssets/dabcd4681ac990dc4361de26416d986abd80e4aa/OCR/ppocr_v6/tiny",
+    "files": {
+      "det.onnx": "47e5d1038703831349e8edb4d0e9edf3547d484bbe0a170bd8583607049b287e",
+      "rec.onnx": "d66bab3e7724fe4cca3aa6392ee0087169d61eb4f3ffa0d6576fff634f6dae28",
+      "keys.txt": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd"
+    }
+  }
+}

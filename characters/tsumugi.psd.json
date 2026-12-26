@@ -1,0 +1,62 @@
+{
+  "source": "坂本アヒル, 春日部つむぎ立ち絵素材 3.0, https://tachie.net/w/z7PAuEP0Pi",
+  "view": { "x": 80, "y": 14, "w": 930, "h": 960 },
+  "layers": ["body", "tail", "right", "left", "color", "eyes", "brows", "mouth", "front", "mark"],
+  "parts": {
+    "body": { "basic": ["体"] },
+    "tail": { "basic": ["サイドテール"] },
+    "right": { "down": ["右腕/基本"], "peace": ["右腕/ピース"], "mouth": ["右腕/口元"], "point": ["右腕/ゆびさし"] },
+    "left": { "down": ["左腕/基本"], "peace": ["左腕/ピース"], "mouth": ["左腕/口元"] },
+    "color": { "normal": ["顔色/ほっぺ"], "blush": ["顔色/ほっぺ赤め"], "pale": ["顔色/ほっぺ", "顔色/かげり"] },
+    "eyes": {
+      "front": ["目/基本目セット/白目基本", "目/基本目セット/黒目/カメラ目線"],
+      "side": ["目/基本目セット/白目基本", "目/基本目セット/黒目/目逸らし"],
+      "star": ["目/基本目セット/白目基本", "目/基本目セット/黒目/きらーん"],
+      "wide": ["目/基本目セット/白目見開き", "目/基本目セット/黒目/基本"],
+      "heart": ["目/基本目セット/白目基本", "目/基本目セット/黒目/ハート"],
+      "blank": ["目/基本目セット/白目見開き", "目/基本目セット/黒目/無"],
+      "up": ["目/上向き"], "closed": ["目/閉じ"], "smile": ["目/にっこり"], "squeezed": ["目/><"], "round": ["目/〇〇"]
+    },
+    "brows": { "normal": ["まゆ/普通眉"], "cheerful": ["まゆ/ごきげん眉"], "angry": ["まゆ/おこ眉"], "worried": ["まゆ/困り眉"] },
+    "mouth": {
+      "smile": ["口/ほほえみ"], "wa": ["口/わあ"], "waai": ["口/わあーい"], "mufu": ["口/むふ"], "hoa": ["口/ほあー"], "mu": ["口/む"], "o": ["口/お"],
+      "oa": ["口/おあー"], "mun": ["口/むん"], "ea": ["口/えあー"], "triangle": ["口/△"], "teeth": ["口/いー"], "grin": ["口/にしー"], "tongue": ["口/ぺろり"]
+    },
+    "front": { "basic": ["ほくろ", "表情記号/鼻", "表情記号/ヘアピン"] },
+    "mark": { "sweat": ["表情記号/汗"], "tears": ["表情記号/なみだめ"] }
+  },
+  "rest": { "body": "basic", "tail": "basic", "right": "down", "left": "down", "color": "normal", "eyes": "front", "brows": "normal", "mouth": "smile", "front": "basic" },
+  "gaze": [{ "x": 0, "y": 0, "eyes": "front" }, { "x": -0.8, "y": 0, "eyes": "side" }, { "x": 0, "y": -1, "eyes": "up" }],
+  "blink": { "eyes": "closed", "from": ["front", "side", "star", "wide", "up"] },
+  "sway": { "tail": { "x": 712, "y": 150, "degrees": 1.5, "seconds": 3.4 } },
+  "faces": {
+    "neutral": { "mouth": ["smile", "o", "wa", "hoa"] },
+    "happy": { "brows": "cheerful", "color": "blush", "mouth": ["mufu", "wa", "wa", "waai"] },
+    "focused": { "mouth": ["mu", "o", "wa", "hoa"] },
+    "surprised": { "eyes": "wide", "brows": "worried", "mark": "sweat", "mouth": ["mu", "o", "oa"] },
+    "sad": { "brows": "worried", "eyes": "side", "mark": "sweat", "mouth": ["mun", "triangle", "ea"] }
+  },
+  "states": { "thinking": { "right": "mouth", "mouth": "mu" }, "offline": { "eyes": "closed", "mouth": "mu" } },
+  "poses": {
+    "peace": { "left": "peace" },
+    "point": { "right": "point" },
+    "think": { "right": "mouth" },
+    "grin": { "brows": "angry", "mouth": ["grin", "wa", "waai"] },
+    "cheer": { "left": "peace", "right": "peace", "eyes": "star" },
+    "tilt": { "right": "mouth" },
+    "startle": { "left": "mouth", "right": "mouth", "eyes": "wide" },
+    "droop": { "color": "pale", "eyes": "closed" },
+    "laugh": { "eyes": "squeezed", "color": "blush", "brows": "cheerful", "left": "mouth", "mouth": ["mufu", "wa", "waai"] },
+    "glare": { "eyes": "side", "brows": "angry", "mouth": ["mu", "triangle", "ea"] },
+    "blank": { "eyes": "blank", "mouth": ["mu", "triangle", "o"] },
+    "shock": { "eyes": "round", "brows": "worried", "color": "pale", "mouth": ["mun", "ea", "oa"] },
+    "tehe": { "right": "peace", "eyes": "smile", "brows": "cheerful", "mouth": ["tongue", "wa", "waai"] },
+    "heart": { "left": "mouth", "right": "mouth", "eyes": "heart", "color": "blush", "brows": "cheerful", "mouth": ["mufu", "wa", "waai"] },
+    "cry": { "eyes": "up", "brows": "worried", "mark": "tears", "mouth": ["mun", "ea", "oa"] },
+    "beg": { "left": "mouth", "right": "mouth", "eyes": "up", "brows": "worried", "mouth": ["mun", "o", "wa"] },
+    "whisper": { "left": "mouth", "eyes": "side", "mouth": ["mu", "o", "triangle"] },
+    "sleepy": { "eyes": "closed", "mouth": ["mu", "o", "hoa"] },
+    "rage": { "eyes": "squeezed", "brows": "angry", "mouth": ["teeth", "ea", "oa"] }
+  },
+  "moves": { "laugh": "cheer", "shock": "startle", "rage": "shake", "cry": "droop", "sleepy": "droop", "glare": "tilt", "tehe": "nod" }
+}

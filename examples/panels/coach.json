@@ -1,0 +1,16 @@
+{
+  "op": "set",
+  "id": "coach",
+  "kind": "choice",
+  "title": "修理木桥",
+  "text": "还差 5 份木材。你想先自己找找，还是让我帮忙查线索？",
+  "blocks": [
+    { "type": "progress", "label": "仓库里的木材", "value": 7, "max": 12 }
+  ],
+  "buttons": [
+    { "id": "hint", "label": "给一点提示", "style": "primary" },
+    { "id": "lookup", "label": "帮我查图鉴" },
+    { "id": "later", "label": "我先自己试试", "style": "quiet" }
+  ],
+  "theme": { "palette": "mint", "width": 334, "columns": 1, "radius": 19, "gap": 12 }
+}

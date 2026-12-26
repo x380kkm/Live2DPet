@@ -1,0 +1,27 @@
+{
+  "id": "universal",
+  "name": "Universal Game MCP · 静态图演练",
+  "description": "读取 UGM 自带的合成测试图, 识别资源栏和界面文字. 主控模式也只会模拟点击, 不抓取桌面或发送设备输入.",
+  "adapter": "ugm",
+  "sources": [
+    {
+      "kind": "tool",
+      "title": "Universal Game MCP · 离线演练",
+      "version": "85abd3e",
+      "url": "https://github.com/QuafdaPoet/universal-game-mcp/tree/85abd3e093d6856125744a0a89d96f158c895e22",
+      "hint": "该配置只展示固定测试图. OCR 可能混淆相似字符, 可取图核对. 即使在主控模式, 点击也仅作演练, 不会改变游戏状态."
+    }
+  ],
+  "cacheMs": 400,
+  "pollMs": 700,
+  "maxAgeMs": 30000,
+  "settleMs": 0,
+  "config": {
+    "target": { "type": "fixture" },
+    "ocr": true,
+    "verify": true,
+    "actions": [
+      { "id": "practice_pause", "label": "演练点击暂停按钮", "type": "click", "x": 0.65, "y": 0.91 }
+    ]
+  }
+}

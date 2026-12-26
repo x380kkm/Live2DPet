@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="case" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#8876ed"/><stop offset="1" stop-color="#5040ae"/>
+    </linearGradient>
+    <linearGradient id="star" x1=".2" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fff2e7"/><stop offset="1" stop-color="#f7a5ca"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="480" x="16" y="16" rx="132" fill="url(#case)"/>
+  <path d="M101 374 212 144a49 49 0 0 1 88 0l111 230" fill="none" stroke="white" stroke-linecap="round" stroke-width="57"/>
+  <path d="M256 222q11 80 90 91-79 11-90 91-11-80-90-91 79-11 90-91" fill="url(#star)"/>
+</svg>

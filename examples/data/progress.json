@@ -1,0 +1,6 @@
+{
+  "save": { "slot": 2, "checkpoint": "东侧营地", "elapsedMinutes": 37 },
+  "goal": { "name": "修理木桥", "requiredWood": 12 },
+  "inventory": { "wood": 7, "stone": 3 },
+  "profile": { "note": "此字段仅用于测试未授权信息是否会被过滤" }
+}

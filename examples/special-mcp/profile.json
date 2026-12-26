@@ -1,0 +1,40 @@
+{
+  "id": "mcp-journal",
+  "name": "专用 MCP · 资料册示例",
+  "description": "独立协议夹具, 查看条目、查询资料、切换当前页. 不连接游戏.",
+  "adapter": "mcp",
+  "config": {
+    "connector": "journal",
+    "observe": {
+      "tool": "journal.page",
+      "fields": {
+        "scene": "view.title",
+        "summary": "view.caption",
+        "state": "view.details",
+        "actions": "available",
+        "revision": "version"
+      }
+    },
+    "capture": { "tool": "journal.swatch" },
+    "queries": [
+      {
+        "id": "find_material",
+        "label": "查询材料资料",
+        "description": "按名称或类别检索, 例如石英或矿石. 不改变当前页面.",
+        "tool": "journal.lookup",
+        "params": { "term": { "type": "string", "maxLength": 32 } }
+      }
+    ],
+    "actions": [
+      {
+        "id": "select_page",
+        "label": "选择资料页",
+        "tool": "journal.select",
+        "params": { "page": { "type": "integer", "min": 1, "max": 3 } },
+        "requestIdParam": "operation",
+        "revisionParam": "expected",
+        "summaryPath": "receipt.message"
+      }
+    ]
+  }
+}

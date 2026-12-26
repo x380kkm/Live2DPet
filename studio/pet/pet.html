@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' alice-model://live2d; style-src 'self'; img-src 'self' data: blob: alice-model:; connect-src 'self' alice-model:; worker-src 'self' blob:; base-uri 'none'">
+  <title>AliceVTB · 桌宠</title>
+  <link rel="stylesheet" href="../avatar/avatar.css">
+  <link rel="stylesheet" href="pet.css">
+  <script defer src="../../libs/pixi.min.js"></script>
+  <script defer src="../avatar/pixi-safe.js"></script>
+  <script defer src="../avatar/acting.js"></script>
+  <script defer src="../avatar/puppet.js"></script>
+  <script defer src="../avatar/avatar.js"></script>
+  <script defer src="keys.js"></script>
+  <script defer src="pet.js"></script>
+</head>
+<body>
+  <main id="pet-container">
+    <div id="avatar"></div>
+    <svg id="marks" viewBox="0 0 300 300" aria-hidden="true">
+      <g class="mark listening">
+        <path d="M264 98q8 17 0 34"/><path d="M273 90q13 25 0 50"/><path d="M282 82q17 33 0 66"/>
+      </g>
+      <g class="mark thinking">
+        <circle cx="225" cy="69" r="3.6"/><circle cx="234" cy="57" r="5.4"/>
+        <path d="M242 47c-10-1-11-14-3-17-2-10 9-16 16-11 4-9 18-9 22-1 10-3 17 7 12 14 8 6 3 18-7 17-3 7-13 8-18 3-6 6-19 5-22-5Z"/>
+        <circle class="dot" cx="253" cy="33" r="3.3"/><circle class="dot" cx="265" cy="33" r="3.3"/><circle class="dot" cx="277" cy="33" r="3.3"/>
+      </g>
+      <g class="mark offline">
+        <path d="M222 62h10l-10 12h10"/><path d="M239 38h13l-13 15h13"/><path d="M259 8h17l-17 20h17"/>
+      </g>
+      <g class="mark acting">
+        <g class="hand"><path d="M82 306c-3-17 3-29 16-32 12-3 22 3 22 11 0 6-6 9-13 9l3 12Z"/><path class="sleeve" d="M66 306c1-13 8-20 18-19 9 1 16 8 16 19Z"/></g>
+        <g class="hand" transform="matrix(-1 0 0 1 300 0)"><path d="M82 306c-3-17 3-29 16-32 12-3 22 3 22 11 0 6-6 9-13 9l3 12Z"/><path class="sleeve" d="M66 306c1-13 8-20 18-19 9 1 16 8 16 19Z"/></g>
+        <g class="pad">
+          <path class="case" d="M121 250h58c14 0 21 13 22 29 1 13-9 17-16 8l-9-11h-52l-9 11c-7 9-17 5-16-8 1-16 8-29 22-29Z"/>
+          <path class="cross" d="M127 259v12m-6-6h12"/>
+          <circle class="key" cx="173" cy="259.5" r="2.7"/><circle class="key" cx="179" cy="265" r="2.7"/><circle class="key" cx="167" cy="265" r="2.7"/><circle class="key" cx="173" cy="270.5" r="2.7"/>
+          <path class="lamp" d="M143 255.5h14"/>
+        </g>
+      </g>
+    </svg>
+    <div id="keys" aria-hidden="true">
+      <div class="caps"></div>
+      <svg class="mouse" viewBox="0 0 26 38"><rect class="shell" x="1.5" y="1.5" width="23" height="35" rx="11.5"/><path class="left" d="M12.2 2.4v13.2h-10V13C2.2 7 6.6 2.6 12.2 2.4Z"/><path class="right" d="M13.8 2.4v13.2h10V13C23.8 7 19.4 2.6 13.8 2.4Z"/><path class="seam" d="M2 15.6h22M13 2v13.6"/><path class="wheel" d="M13 6.5v5"/></svg>
+    </div>
+    <div id="heard" role="status"></div>
+    <nav class="controls" aria-label="桌宠操作">
+      <button id="btn-smaller" aria-label="缩小" title="缩小"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+      <button id="btn-bigger" aria-label="放大" title="放大"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
+      <button id="btn-settings" aria-label="打开设置" title="打开设置"><svg viewBox="0 0 20 20"><path d="M8.4 2h3.2l.6 2.1 1.8 1 2.1-.5 1.6 2.8-1.5 1.6v2l1.5 1.6-1.6 2.8-2.1-.5-1.8 1-.6 2.1H8.4l-.6-2.1-1.8-1-2.1.5-1.6-2.8L3.8 11V9L2.3 7.4l1.6-2.8 2.1.5 1.8-1Z"/><circle cx="10" cy="10" r="2.6"/></svg></button>
+      <button id="btn-close" aria-label="隐藏桌宠" title="隐藏桌宠"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button>
+    </nav>
+  </main>
+</body>
+</html>
