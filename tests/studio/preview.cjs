@@ -75,7 +75,7 @@ async function run() {
     const desktop = await boot({ home, show: false, withTray: false, tools: 'play', hands: webHands({ endpoint: `http://127.0.0.1:${PORT}` }) });
     const { play, character } = desktop.service, { pet, director, panels } = desktop;
     // Nothing is playing yet, so the settings look the way they do when a user opens them.
-    desktop.main.setBounds({ width: 458, height: 712 });
+    while (await desktop.main.webContents.executeJavaScript('document.getElementById("voice").disabled')) await wait(100);
     await wait(600);
     await shoot('settings', desktop.main);
     await character.set({ inputs: true, petSize: 500 });

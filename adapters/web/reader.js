@@ -235,11 +235,11 @@ function install() {
             if (others.some(move => Math.hypot(move.x - first.x, move.y - first.y) > 0.005)) return answer([]);
             return { status: 'found', box: { ...box, x: box.x + first.x, y: box.y + first.y } };
         },
-        // 这个位置上能点的是什么.
+        // 这个位置上能点的是什么. 空白处是 null, 没有文字的东西是空字符串.
         at({ x, y }) {
             const top = document.elementFromPoint(x * innerWidth, y * innerHeight);
             const text = top && tidy((pressable(top) ?? top).innerText ?? '');
-            return !top || top === document.body || top === document.documentElement || text.length > 80 ? '空白处' : text || '没有文字的地方';
+            return !top || top === document.body || top === document.documentElement || text.length > 80 ? null : text;
         },
         // 光标在不在这里的输入框里. 点进输入框之后, 画面上可能只多一个光标.
         writing({ x, y }) {

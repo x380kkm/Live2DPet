@@ -14,7 +14,8 @@ const { Readings } = require('./readings');
 const { Tables } = require('./tables');
 const { unreadable } = require('../speech/language');
 const { Fault } = require('./formula');
-const schema = require('./schema');
+const { schemaIn, direct } = require('./schema');
+const { language, t } = require('../../i18n');
 
 const MAX_INPUTS = 64;
 const MAX_UNSEEN = 20;
@@ -40,13 +41,8 @@ const PENDING = ['#N/A', '#DIV/0!'];
 // The command as a user can type it in any folder. Paths of this computer stay out of what the AI gets.
 const ALICE = 'node "$HOME/.alicevtb/bin/alice.cjs"';
 
-const hints = {
-    stopped: '用户喊停了, 用户再次说话之前不能动手',
-    outdated: '旧计划已经作废, 先处理 heard, 再用新的 v',
-    busy: '上一次 act 还没有结束',
-    quiet: '快没话说了, 现在接着聊',
-    idle: '没有新的输入, 可以继续等'
-};
+// What these parts of a reply mean is said along with them.
+const HINTS = ['stopped', 'outdated', 'busy', 'quiet', 'idle'];
 
 const grantInput = z.strictObject({
     pid: z.number().int().positive(),
@@ -63,9 +59,9 @@ const listenInput = z.strictObject({ seconds: z.number().min(0).max(110).default
 function fail(code, message) { throw new SessionError(code, message); }
 
 function unavailable(error, fallback) {
-    if (error?.code === 'MODULE_NOT_FOUND') fail('NO_HANDS', '缺少操作游戏的组件, 请按 README 安装');
+    if (error?.code === 'MODULE_NOT_FOUND') fail('NO_HANDS', t('play.noHands'));
     const message = explain(error);
-    fail(message && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code) ? error.code : 'WINDOW_UNAVAILABLE', message ?? fallback);
+    fail(message && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code) ? error.code : 'WINDOW_UNAVAILABLE', message ?? t(fallback));
 }
 
 // The call goes out at once. Waiting for it is bounded, because a stuck window must not hold up the user.
@@ -81,7 +77,7 @@ function parsed(shape, input, label) {
     const { success, data, error } = shape.safeParse(input);
     if (success) return data;
     const [{ path, message }] = error.issues;
-    throw new Error(`${label}, ${path.join('.') || '参数'}: ${message}`);
+    throw new Error(`${t(label)}, ${path.join('.') || t('bad.input')}: ${message}`);
 }
 
 const join = (...signals) => AbortSignal.any(signals.filter(Boolean));
@@ -101,7 +97,7 @@ class PlayLoop {
         this.folder = folder;
         // Gives the way of playing that the user chose, or nothing.
         this.rules = rules;
-        this.briefed = !rules;
+        this.briefed = undefined;
         this.readings = new Readings(this.clock.now);
         this.tables = new Tables({ readings: this.readings, now: this.clock.now });
         this.toolbox = new Toolbox();
@@ -179,7 +175,7 @@ class PlayLoop {
     async windows() {
         let list;
         try { list = await this.hands.listWindows(); }
-        catch (error) { unavailable(error, '无法列出窗口, 请检查操作游戏的组件是否装好'); }
+        catch (error) { unavailable(error, 'play.noList'); }
         // The character and its panels belong to this process and must never become the game.
         return list.filter(item => item.pid !== process.pid)
             .map(({ pid, title, site, width, height }) => ({ pid, title, ...(site ? { site } : {}), width, height }));
@@ -187,9 +183,9 @@ class PlayLoop {
 
     // The page still has to be granted like any other window, so the user can log in or start the game first.
     async open(address) {
-        if (!this.hands.open) fail('NO_BROWSER', '这里不能打开网页');
+        if (!this.hands.open) fail('NO_BROWSER', t('play.noOpen'));
         try { return await this.hands.open(address); }
-        catch (error) { unavailable(error, '没有打开网页, 请检查是否装有 Edge 或 Chrome'); }
+        catch (error) { unavailable(error, 'play.notOpened'); }
     }
 
     async find(pid, title) {
@@ -198,8 +194,8 @@ class PlayLoop {
             const exact = found.filter(item => item.title === title);
             found = exact.length ? exact : found.filter(item => item.title.includes(title));
         }
-        if (!found.length) fail('NO_WINDOW', '没有找到这个窗口, 请用 windows 命令重新查看');
-        if (found.length > 1) fail('AMBIGUOUS_WINDOW', '这个进程有多个窗口, 请加上 --title 指定其中一个的标题');
+        if (!found.length) fail('NO_WINDOW', t('play.noWindow'));
+        if (found.length > 1) fail('AMBIGUOUS_WINDOW', t('play.manyWindows'));
         return found[0];
     }
 
@@ -214,7 +210,7 @@ class PlayLoop {
         this.stopOpening();
         const opening = this.opening = new AbortController();
         const combined = join(opening.signal, signal);
-        const proceed = () => { if (combined.aborted || this.closed) fail('INTERRUPTED', '选择窗口的操作已取消'); };
+        const proceed = () => { if (combined.aborted || this.closed) fail('INTERRUPTED', t('play.changedMind')); };
         try {
             const window = await this.find(pid, title);
             proceed();
@@ -226,7 +222,7 @@ class PlayLoop {
             try { hands = await this.hands.createHands({ window: { pid, title: window.title }, signal: combined }); }
             catch (error) {
                 proceed();
-                unavailable(error, '无法使用这个窗口, 请确认它仍然打开并且没有最小化');
+                unavailable(error, 'play.unusable');
             }
             if (combined.aborted || this.closed) await disconnect(hands);
             proceed();
@@ -291,22 +287,22 @@ class PlayLoop {
     publish() {
         const { board } = this.tables;
         const shown = board === undefined ? null : this.tables.read(board);
-        const text = JSON.stringify(shown);
+        const text = JSON.stringify(shown && [language(), shown]);
         if (text === (this.published ?? 'null')) return;
         this.published = text;
         this.stage('board', shown);
     }
 
     tell({ text, source = 'text' } = {}) {
-        if (typeof text !== 'string' || !text.trim() || text.length > 1000) fail('BAD_INPUT', '要说的话须为 1 到 1000 个字符');
-        if (this.inputs.length >= MAX_INPUTS) fail('INBOX_FULL', 'AI 还没有处理前面的话, 请稍后再说');
+        if (typeof text !== 'string' || !text.trim() || text.length > 1000) fail('BAD_INPUT', t('play.badWords'));
+        if (this.inputs.length >= MAX_INPUTS) fail('INBOX_FULL', t('play.inboxFull'));
         const ai = this.presence.update();
         const item = { id: randomUUID().slice(0, 8), v: this.v + 1, text: text.trim(), source, at: this.clock.now() };
         this.inputs.push(item);
         this.halted = false;
         this.advance('outdated');
         this.stage('heard', { text: item.text });
-        return { id: item.id, v: item.v, ai, ...(ai === 'offline' ? { note: 'AI 现在不在线, 这句话会保留到它下次调用' } : {}) };
+        return { id: item.id, v: item.v, ai, ...(ai === 'offline' ? { note: t('play.away') } : {}) };
     }
 
     async stop() {
@@ -359,8 +355,8 @@ class PlayLoop {
 
     // Resolves to true when something happened and to false when the time is up.
     async wait(ms, signal, ready, { lingerMs, test, lull } = {}) {
-        if (this.closed) fail('INTERRUPTED', '服务正在停止');
-        if (this.waits.size >= MAX_WAITS) fail('BUSY', '同时等待的请求过多');
+        if (this.closed) fail('INTERRUPTED', t('play.closing'));
+        if (this.waits.size >= MAX_WAITS) fail('BUSY', t('play.crowded'));
         const leave = this.presence.enter('listening');
         let idle = false;
         try {
@@ -374,7 +370,7 @@ class PlayLoop {
                     settle(value);
                 };
                 const wake = () => { if (this.closed || ready()) finish(resolve); };
-                const cancel = () => finish(reject, new SessionError('INTERRUPTED', '请求已取消'));
+                const cancel = () => finish(reject, new SessionError('INTERRUPTED', t('play.cancelled')));
                 const timer = setTimeout(() => {
                     idle = true;
                     finish(resolve);
@@ -390,7 +386,7 @@ class PlayLoop {
         } finally {
             leave(idle ? lingerMs : 0);
         }
-        if (this.closed) fail('INTERRUPTED', '服务正在停止');
+        if (this.closed) fail('INTERRUPTED', t('play.closing'));
         return !idle;
     }
 
@@ -404,32 +400,32 @@ class PlayLoop {
     reply({ note, ...fields } = {}) {
         this.shown = this.v;
         const stopped = this.halted ? { stopped: true } : {};
-        const { language, speakingMs = 0 } = this.cast();
+        const { language: voice, speakingMs = 0 } = this.cast();
         // The AI paces itself by this, because lines that wait too long are dropped.
         const speaking = Math.round(speakingMs / 1000);
         const body = { v: this.v, ...stopped, heard: [...this.inputs], ...fields, ...(speaking > 1 || this.target?.live ? { speaking } : {}), ...this.progress() };
-        const unheard = this.unread ? `配音是${language}, 刚才有台词没写 speech, 只有字幕没有声音` : undefined;
+        const unheard = this.unread && voice ? t('hint.unheard', voice) : undefined;
         this.unread = false;
-        const notes = [note, unheard, ...Object.keys(hints).filter(flag => body[flag] && !(flag === 'outdated' && body.stopped)).map(flag => hints[flag])].filter(Boolean);
-        return notes.length ? { ...body, note: notes.join('. ') } : body;
+        const notes = [note, unheard, ...HINTS.filter(flag => body[flag] && !(flag === 'outdated' && body.stopped)).map(flag => t(`hint.${flag}`))].filter(Boolean);
+        return notes.length ? { ...body, note: notes.join(t('hint.joint')) } : body;
     }
 
     async see(signal, image = 'none', { area, frames = 1, every = 300 } = {}) {
         const { target } = this;
-        if (!target) return { note: this.opening ? '用户正在选择窗口, 稍后再看' : `没有可以操作的窗口. 请用户在终端运行 ${ALICE} windows 看编号, 再运行 ${ALICE} play 编号` };
+        if (!target) return { note: this.opening ? t('hint.opening') : t('hint.noWindow', ALICE) };
         let view, picture, note;
         // Several pictures share one, so each of them can be small.
         const options = image === 'none' ? {} : { picture: true, area, ...(frames > 1 ? { wide: SMALL } : {}) };
         try { view = await read(inner => target.hands.view({ ...options, signal: inner }), join(target.gone.signal, signal), SEE_LIMIT_MS); }
         catch (error) {
             return this.target === target
-                ? { window: { title: target.window.title }, unseen: true, note: explain(error, error?.name === 'TimeoutError' ? '电脑太忙, 这次没来得及看清画面, 可以再看一次' : '看不到选定的窗口, 可能已经关闭或最小化') } : {};
+                ? { window: { title: target.window.title }, unseen: true, note: explain(error, t(error?.name === 'TimeoutError' ? 'hint.slow' : 'hint.unseen')) } : {};
         }
         const { frame, width, height, items: all = [] } = view;
         const items = all.slice(0, MAX_ITEMS).map(brief);
         const notices = target.hands.notices?.() ?? [];
-        if (notices.length) note = notices.join('. ');
-        if (all.length > MAX_ITEMS) note = `画面文字太多, 只列出前 ${MAX_ITEMS} 段, 其余可以用 text 指定`;
+        if (notices.length) note = notices.join(t('hint.joint'));
+        if (all.length > MAX_ITEMS) note = t('hint.manyTexts', MAX_ITEMS);
         if (image !== 'none') {
             try {
                 if (frames > 1) {
@@ -441,7 +437,7 @@ class PlayLoop {
                     picture = await renderStrip(images);
                 } else picture = await renderPicture(view.image, image === 'numbered' ? all.slice(0, MAX_ITEMS) : [], image === 'grid', area);
             }
-            catch { note = '这次没有取到图片'; }
+            catch { note = t('hint.noPicture'); }
         }
         // The user may have taken the window back while it was being captured.
         if (this.target !== target) return {};
@@ -452,21 +448,23 @@ class PlayLoop {
 
     // An AI that just connected, or got a window, has not heard the rules yet.
     arrive() {
-        this.briefed = !this.rules;
+        this.briefed = undefined;
         this.toldPlan = undefined;
     }
 
+    // The rules count for the language they were told in. After a change the AI hears them again, and goes on in the new one.
     async briefing() {
-        this.briefed = true;
-        try { return { rules: await this.rules(this.target.live) || '用户关掉了游玩规则, 只按用户的话来. 之前收到的规则不再算数.' }; }
-        catch { return { rules: '读不到用户的规则文件, 只按用户的话来' }; }
+        this.briefed = language();
+        const { language: voice } = this.cast(), lines = voice ? t('ai.dubbed', voice) : t('ai.lines');
+        try { return { rules: await this.rules(this.target.live) || t('rules.off'), language: lines }; }
+        catch { return { rules: t('rules.unreadable'), language: lines }; }
     }
 
     async look({ image, area, frames, every, wait = 0, script = false, until, rules = false } = {}, signal) {
         const leave = this.presence.enter('calling');
         try {
             this.expire();
-            const told = this.target && this.rules && (rules || !this.briefed) ? await this.briefing() : undefined;
+            const told = this.target && this.rules && (rules || this.briefed !== language()) ? await this.briefing() : undefined;
             // An AI that just arrived learns which programs earlier ones left for this game.
             const tools = told && this.toolbox.names.length ? { scripts: this.toolbox.names } : {};
             const news = told || this.inputs.length || this.unseen.length || this.v !== this.shown || (this.program && this.program.state !== 'running');
@@ -474,20 +472,20 @@ class PlayLoop {
             const lull = wait > 0 && !news && this.target?.live && !(script && this.program) ? this.lull() : undefined;
             const idle = wait > 0 && !news && !await this.wait(wait * 1000, signal, () => true, { test: goal?.test, lull: lull?.test });
             const { note, ...seen } = await this.see(signal, image && image !== 'none' ? image : area ? 'grid' : frames ? 'plain' : 'none', { area, frames, every });
-            if (signal?.aborted) fail('INTERRUPTED', '请求已取消');
+            if (signal?.aborted) fail('INTERRUPTED', t('play.cancelled'));
             const results = this.unseen;
             this.unseen = [];
             // Without this hint a client that never acknowledges would call again and again without waiting.
-            const pending = wait > 0 && this.inputs.length ? '处理完 heard 后用 say 或 act 带上 v, 之后才会继续等待' : undefined;
+            const pending = wait > 0 && this.inputs.length ? t('hint.pending') : undefined;
             // The user may have spoken while the window was being read.
             // The plan comes along when the AI has to decide what to do next.
             const slow = lull?.met ? Math.round(Math.max(0, ...this.pauses) / 1000) : 0;
-            const longer = slow > 15 ? `你最近要 ${slow} 秒才接上话, 这一段至少说这么久` : undefined;
+            const longer = slow > 15 ? t('hint.longer', slow) : undefined;
             const { board } = this.tables;
             const plan = (idle || goal?.met || lull?.met) && board !== undefined ? this.planned(board) : {};
             const { note: missing, ...photos } = await this.photos();
             return this.reply({ ...(goal?.met ? { met: true } : {}), ...(lull?.met ? { quiet: true } : {}), ...(idle && !this.inputs.length ? { idle } : {}), results, grant: this.granted(), ai: this.presence.state, ...told, ...tools, ...seen, ...plan, ...photos,
-                note: [note, pending, goal?.problem, longer, missing].filter(Boolean).join('. ') });
+                note: [note, pending, goal?.problem, longer, missing].filter(Boolean).join(t('hint.joint')) });
         } finally { leave(); }
     }
 
@@ -500,13 +498,13 @@ class PlayLoop {
     }
 
     condition(formula) {
-        const goal = { met: false, problem: undefined };
+        const goal = { met: false, problem: undefined, wrong: false };
         goal.test = () => {
-            const value = this.tables.holds(formula);
-            goal.problem = !(value instanceof Fault) ? undefined : PENDING.includes(value.code) ? '画面上还没有 until 里的名字, 或它还没有变化过'
-                : `until 写错了 (${value.code})`;
+            const value = this.tables.holds(formula), fault = value instanceof Fault;
+            goal.wrong = fault && !PENDING.includes(value.code);
+            goal.problem = goal.wrong ? t('hint.untilWrong', value.code) : fault ? t('hint.untilUnknown') : undefined;
             goal.met = value === true;
-            return goal.met || (value instanceof Fault && !PENDING.includes(value.code));
+            return goal.met || goal.wrong;
         };
         return goal;
     }
@@ -570,7 +568,7 @@ class PlayLoop {
      * Starts a program of the AI. It uses the same steps as `act` and is bound to the version, the grant and
      * the window it started with. Whatever would end a plan ends the program in the same tick.
      */
-    async script({ v, name = '小脚本', code, args, seconds, stop }, signal) {
+    async script({ v, name = t('script.name'), code, args, seconds, stop }, signal) {
         const leave = this.presence.enter('calling');
         try {
             const outdated = v !== this.v;
@@ -611,18 +609,18 @@ class PlayLoop {
             raw: ({ method, params }) => this.programRaw(program, method, params),
             shapes: () => this.programSense(program, 'shapes'),
             pixels: async input => {
-                const { area, columns } = parsed(schema.direct.pixels, input, 'pixels 写错了');
+                const { area, columns } = parsed(direct.pixels, input, 'bad.pixels');
                 const { width, height, data } = await this.programSense(program, 'pixels', area, columns);
                 return { width, height, area, data: data.toString('base64') };
             },
             shot: async input => {
-                const { name: title, area } = parsed(schema.direct.shot, input, 'shot 写错了');
+                const { name: title, area } = parsed(direct.shot, input, 'bad.shot');
                 const { hands } = this.reach();
                 const { image } = await read(inner => hands.view({ picture: true, area, wide: SMALL, signal: inner }), program.abort.signal, SEE_LIMIT_MS);
                 program.shots = [...program.shots, { title, image }].slice(-MAX_SHOTS);
                 return null;
             },
-            table: async input => (await this.table(parsed(schema.inputs.table, input, '表格写错了'), undefined, { whole: true })).table ?? null,
+            table: async input => (await this.table(parsed(schemaIn(language()).inputs.table, input, 'bad.table'), undefined, { whole: true })).table ?? null,
             calc: async ({ formula }) => {
                 // A program acts on what it reads, so an old number would make it overshoot.
                 await this.glance(20);
@@ -636,16 +634,16 @@ class PlayLoop {
                     await pause(this.pace.watchMs, undefined, { signal: program.abort.signal });
                     await this.glance();
                 }
-                if (goal.problem && !goal.met && !/还没有/.test(goal.problem)) throw new Error(goal.problem);
+                if (goal.wrong) throw new Error(goal.problem);
                 return goal.met;
             },
             sleep: ({ ms }) => pause(Math.min(Math.max(ms || 0, 0), 600_000), undefined, { signal: program.abort.signal }).then(() => null)
         };
         const id = randomUUID().slice(0, 8), { live } = this.target;
-        const show = () => this.stage('program', { id, live, name, code, args, state: program.state, log: program.log.slice(-10), error: program.error, value: program.value });
+        const show = () => this.stage('program', { id, live, name, code, args, state: program.state, log: program.log.slice(-10), error: program.error, line: program.line, value: program.value });
         show();
         const guarded = Object.fromEntries(Object.entries(calls).map(([key, call]) => [key, async args => {
-            if (program.state !== 'running') throw new Error('脚本已经结束');
+            if (program.state !== 'running') throw new Error(t('script.over'));
             return call(args);
         }]));
         program.end = startScript({
@@ -678,8 +676,8 @@ class PlayLoop {
     // because a program that steers has to look and correct many times in a second.
     async programHold(program, input) {
         const { hands } = this.reach();
-        const state = parsed(schema.direct.hold, input, 'keys 或 mouse 写错了');
-        if (!hands.hold) throw new Error('这个窗口不支持一直按住');
+        const state = parsed(direct.hold, input, 'bad.hold');
+        if (!hands.hold) throw new Error(t('script.noHold'));
         program.holding = hands;
         await hands.hold(state, { signal: program.abort.signal });
         this.readings.stale = true;
@@ -689,7 +687,7 @@ class PlayLoop {
     // Whatever the other functions do not offer can be put together from single messages of the browser.
     async programRaw(program, method, params) {
         const { hands } = this.reach();
-        if (!hands.raw) throw new Error('只有网页能直接发输入消息');
+        if (!hands.raw) throw new Error(t('script.noRaw'));
         program.holding = hands;
         this.readings.stale = true;
         return await hands.raw(String(method), params ?? {}, { signal: program.abort.signal }) ?? null;
@@ -697,14 +695,14 @@ class PlayLoop {
 
     async programSense(program, name, ...args) {
         const { hands } = this.reach();
-        if (!hands[name]) throw new Error(name === 'shapes' ? '这个窗口里只能看颜色, 用 pixels' : '这个窗口取不到颜色');
+        if (!hands[name]) throw new Error(t(name === 'shapes' ? 'script.noShapes' : 'script.noPixels'));
         return read(() => hands[name](...args), program.abort.signal, SEE_LIMIT_MS);
     }
 
     // Direct input passes the same gate as every step.
     reach() {
         this.expire();
-        if (this.halted || this.target?.mode !== 'play') throw new Error('没有授权');
+        if (this.halted || this.target?.mode !== 'play') throw new Error(t('script.noGrant'));
         return this.target;
     }
 
@@ -722,14 +720,14 @@ class PlayLoop {
                 program.frame = frame;
                 return { frame, items };
             }
-            if (!left) throw new Error(note ?? '看不到选定的窗口');
+            if (!left) throw new Error(note ?? t('script.unseen'));
             await pause(1000, undefined, { signal: program.abort.signal });
         }
     }
 
     async programAct(program, input) {
-        const steps = parsed(schema.steps, input, '步骤写错了');
-        if (program.frame === undefined && steps.some(({ target }) => target && !target.text)) throw new Error('用 n 或 box 指定目标前要先 await look()');
+        const steps = parsed(schemaIn(language()).steps, input, 'bad.steps');
+        if (program.frame === undefined && steps.some(({ target }) => target && !target.text)) throw new Error(t('script.lookFirst'));
         const { results, failed } = await this.execute(steps, program.frame, undefined, program);
         // Whatever was read before belongs to the time before the input.
         this.readings.stale = true;
@@ -739,7 +737,8 @@ class PlayLoop {
     }
 
     programSay(input) {
-        const { v: _v, reply: _reply, thought, lines, ...cue } = parsed(schema.complete.say(schema.inputs.say), input, '台词写错了');
+        const { complete, inputs } = schemaIn(language());
+        const { v: _v, reply: _reply, thought, lines, ...cue } = parsed(complete.say(inputs.say), input, 'bad.say');
         this.speak(thought ? 'thought' : 'say', lines ?? [cue]);
         return true;
     }
@@ -763,7 +762,7 @@ class PlayLoop {
         if (!program) return {};
         const { name, state, steps, missed, value, error, reason } = program;
         // Every line is told once. The last ones say how it ended.
-        const fresh = program.log.slice(program.told), log = fresh.length > TOLD_LOGS ? [`(前面还有 ${fresh.length - TOLD_LOGS} 行)`, ...fresh.slice(-TOLD_LOGS)] : fresh;
+        const fresh = program.log.slice(program.told), log = fresh.length > TOLD_LOGS ? [t('hint.moreLines', fresh.length - TOLD_LOGS), ...fresh.slice(-TOLD_LOGS)] : fresh;
         program.told = program.log.length;
         const seconds = Math.round(((program.ended ?? this.clock.now()) - program.since) / 1000);
         if (state !== 'running') this.program = null;
@@ -778,7 +777,7 @@ class PlayLoop {
         if (!program?.shots.length || program.state === 'running') return {};
         const shots = program.shots.splice(0);
         try { return { picture: await renderStrip(shots.map(({ image }) => image)), shots: shots.map(({ title }) => title) }; }
-        catch { return { note: '脚本拍的照片没有取到' }; }
+        catch { return { note: t('hint.noShots') }; }
     }
 
     // Results that never reached the AI are kept for its next look.
@@ -786,7 +785,7 @@ class PlayLoop {
         const { window, ...seen } = await this.see(signal);
         if (signal?.aborted) {
             this.unseen = [...this.unseen, ...results].slice(-MAX_UNSEEN);
-            fail('INTERRUPTED', '请求已取消');
+            fail('INTERRUPTED', t('play.cancelled'));
         }
         const grant = this.target?.mode === 'play' ? {} : { grant: this.granted() };
         return this.reply({ ...fields, results, ...grant, ...seen });
@@ -898,7 +897,7 @@ class PlayLoop {
         const accepted = this.speak(thought ? 'thought' : reply ? 'reply' : 'say', lines ?? [cue]);
         // A headless service only prints the line. The AI should know that nobody hears it.
         const audience = accepted && this.cast().mode !== 'events';
-        return this.reply({ accepted, note: audience ? undefined : '没有桌面角色, 用户听不到这句话' });
+        return this.reply({ accepted, note: audience ? undefined : t('hint.nobody') });
     }
 }
 

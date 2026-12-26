@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' alice-model://live2d; style-src 'self'; img-src 'self' data: blob: alice-model:; connect-src 'self' alice-model:; worker-src 'self' blob:; media-src 'self' blob:; form-action 'none'; base-uri 'none'">
-  <title>AliceVTB · 角色设置</title>
+  <title>AliceVTB</title>
   <link rel="stylesheet" href="avatar/avatar.css">
   <link rel="stylesheet" href="style.css">
+  <script defer src="../i18n/locales.js"></script>
+  <script defer src="i18n.js"></script>
   <script defer src="playback.js"></script>
   <script defer src="../libs/pixi.min.js"></script>
   <script defer src="avatar/pixi-safe.js"></script>
@@ -21,69 +23,70 @@
       <path d="M20 15q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9" fill="#e18bad"/>
     </svg>
     <strong>Alice<span>VTB</span></strong>
-    <h1>角色设置</h1>
-    <button class="bare" data-cmd="minimize" aria-label="最小化" title="最小化"><i data-icon="min"></i></button>
-    <button class="bare" data-cmd="hide" aria-label="收起到托盘" title="收起到托盘"><i data-icon="close"></i></button>
+    <h1 data-i18n="app.settings">角色设置</h1>
+    <label class="language" data-i18n-title="lang.label" title="语言"><i data-icon="globe"></i><select id="uiLanguage" data-i18n-label="lang.label" aria-label="语言"></select></label>
+    <button class="bare" data-cmd="minimize" data-i18n-label="app.minimize" aria-label="最小化" data-i18n-title="app.minimize" title="最小化"><i data-icon="min"></i></button>
+    <button class="bare" data-cmd="hide" data-i18n-label="app.hide" aria-label="收起到托盘" data-i18n-title="app.hide" title="收起到托盘"><i data-icon="close"></i></button>
   </header>
 
   <main>
     <form id="settings" autocomplete="off">
-      <section id="avatar" aria-label="角色与人设">
+      <section id="avatar" data-i18n-label="avatar.section" aria-label="角色与人设">
         <div class="identity">
           <div class="portrait" aria-hidden="true">
             <svg class="spark" viewBox="0 0 110 100"><path d="M13 17q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8" fill="#fff"/><path d="M91 8q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6" fill="#a497e7"/></svg>
             <div id="preview"></div>
           </div>
           <div class="identity-fields">
-            <div class="row"><label for="character">角色名</label><span id="model-name"></span></div>
-            <input id="character" maxlength="40" required placeholder="角色名" spellcheck="false">
+            <div class="row"><label for="character" data-i18n="avatar.name">角色名</label><span id="model-name"></span></div>
+            <input id="character" maxlength="40" required data-i18n-ph="avatar.name" placeholder="角色名" spellcheck="false">
             <div class="row model-actions">
-              <button type="button" id="pick-model" class="tinted"><i data-icon="folder"></i>选择模型</button>
-              <button type="button" id="default-model" class="link" title="恢复内置形象"><i data-icon="reset"></i>恢复内置</button>
+              <button type="button" id="pick-model" class="tinted"><i data-icon="folder"></i><span data-i18n="avatar.pick">选择模型</span></button>
+              <button type="button" id="default-model" class="link" data-i18n-title="avatar.resetHint" title="恢复内置形象"><i data-icon="reset"></i><span data-i18n="avatar.reset">恢复内置</span></button>
             </div>
           </div>
         </div>
-        <div class="row persona-heading"><label for="persona">人设</label><span id="counter"></span></div>
-        <textarea id="persona" maxlength="1200" rows="2" spellcheck="false" placeholder="描述角色的性格、说话语气和常用称呼"></textarea>
+        <div class="row persona-heading"><label for="persona" data-i18n="avatar.persona">人设</label><span id="counter"></span></div>
+        <textarea id="persona" maxlength="1200" rows="2" spellcheck="false" data-i18n-ph="avatar.personaHint" placeholder="描述角色的性格、说话语气和常用称呼"></textarea>
       </section>
 
       <section aria-labelledby="pet-title">
         <div class="row section-head">
-          <h2 id="pet-title"><i data-icon="pet"></i>桌宠</h2>
-          <button type="button" id="toggle-pet" class="link" aria-pressed="false"><i data-icon="eye"></i><span>显示桌宠</span></button>
+          <h2 id="pet-title"><i data-icon="pet"></i><span data-i18n="pet.title">桌宠</span></h2>
+          <button type="button" id="toggle-pet" class="link" aria-pressed="false"><i data-icon="eye"></i><span></span></button>
         </div>
         <div class="columns pet-fields">
-          <label>尺寸<select id="petSize"><option value="200">200 px</option><option value="300">300 px</option><option value="400">400 px</option><option value="500">500 px</option></select></label>
-          <label>背景<select id="background"><option value="transparent">透明</option><option value="green">绿幕</option><option value="night">深蓝</option></select></label>
-          <label class="switch">目光跟随<input type="checkbox" role="switch" id="followCursor"></label>
-          <label class="switch">字幕气泡<input type="checkbox" role="switch" id="captions"></label>
-          <label class="switch" title="在桌宠脚下显示正在按的键和鼠标, 只列出这个游戏用到的键">按键显示<input type="checkbox" role="switch" id="inputs"></label>
+          <label><span data-i18n="pet.size">尺寸</span><select id="petSize"><option value="200">200 px</option><option value="300">300 px</option><option value="400">400 px</option><option value="500">500 px</option></select></label>
+          <label><span data-i18n="pet.background">背景</span><select id="background"><option value="transparent" data-i18n="pet.transparent">透明</option><option value="green" data-i18n="pet.green">绿幕</option><option value="night" data-i18n="pet.night">深蓝</option></select></label>
+          <label class="switch"><span data-i18n="pet.follow">目光跟随</span><input type="checkbox" role="switch" id="followCursor"></label>
+          <label class="switch"><span data-i18n="pet.captions">字幕气泡</span><input type="checkbox" role="switch" id="captions"></label>
+          <label class="switch" data-i18n-title="pet.inputsHint" title="在桌宠脚下显示正在按的键和鼠标, 只列出这个游戏用到的键"><span data-i18n="pet.inputs">按键显示</span><input type="checkbox" role="switch" id="inputs"></label>
         </div>
       </section>
 
       <section aria-labelledby="audio-title">
         <div class="row section-head">
-          <h2 id="audio-title"><i data-icon="speaker"></i>语音</h2>
+          <h2 id="audio-title"><i data-icon="speaker"></i><span data-i18n="voice.title">语音</span></h2>
           <span id="voice-hint" aria-live="polite"></span>
-          <button type="button" id="retry-voices" class="link" hidden>重试</button>
+          <button type="button" id="retry-voices" class="link" data-i18n="voice.retry" hidden>重试</button>
         </div>
         <div class="columns voice-fields">
-          <select id="provider" aria-label="语音引擎"><option value="system">系统语音</option><option value="voicevox">VOICEVOX</option><option value="mute">静音</option></select>
-          <select id="voice" aria-label="声音"><option value="">自动选择声音</option></select>
-          <label class="slider">语速<output for="rate" id="rate-label">1.00×</output><input type="range" id="rate" min="0.5" max="2" step="0.05"></label>
-          <label class="slider">音量<output for="volume" id="volume-label">80%</output><input type="range" id="volume" min="0" max="100"></label>
+          <select id="provider" data-i18n-label="voice.engine" aria-label="语音引擎"><option value="system" data-i18n="voice.system">系统语音</option><option value="voicevox">VOICEVOX</option><option value="mute" data-i18n="voice.mute">静音</option></select>
+          <select id="voice" data-i18n-label="voice.voice" aria-label="声音"></select>
+          <label class="slider"><span data-i18n="voice.rate">语速</span><output for="rate" id="rate-label">1.00×</output><input type="range" id="rate" min="0.5" max="2" step="0.05"></label>
+          <label class="slider"><span data-i18n="voice.volume">音量</span><output for="volume" id="volume-label">80%</output><input type="range" id="volume" min="0" max="100"></label>
         </div>
         <div class="row trial">
-          <input class="grow" id="trial-text" maxlength="280" aria-label="试播台词" spellcheck="false" placeholder="输入一句试播台词">
-          <button type="button" id="trial" class="tinted" title="应用当前设置并试播"><i data-icon="play"></i>试播</button>
+          <input class="grow" id="trial-text" maxlength="280" data-i18n-label="voice.trial" aria-label="试播台词" spellcheck="false">
+          <button type="button" id="trial" class="tinted"></button>
         </div>
       </section>
     </form>
   </main>
 
   <footer class="row">
-    <button class="bare" data-cmd="hide"><i data-icon="tray"></i>收起到托盘</button>
-    <button id="save-settings" class="primary" type="submit" form="settings"><i data-icon="save"></i>保存设置</button>
+    <button class="bare" data-cmd="hide"><i data-icon="tray"></i><span data-i18n="app.hide">收起到托盘</span></button>
+    <button id="save-settings" class="primary" type="submit" form="settings"><i data-icon="save"></i><span data-i18n="app.save">保存设置</span></button>
   </footer>
   <div id="toast" role="status" hidden></div>
 </body>

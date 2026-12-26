@@ -1,5 +1,7 @@
 'use strict';
 
+const { t } = require('../../i18n');
+
 // Shows a calculated table as a floating panel, so that viewers can follow the plan.
 const MOST_ROWS = 10;
 const escape = text => String(text).replace(/[&<>]/gu, sign => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[sign]));
@@ -32,7 +34,7 @@ function boardPanel({ name, columns, rows, note, focus, every }, previous) {
     const body = chosen.map(([row, values]) => `<tr${Number(row) === focus ? ' class="focus"' : ''}>${values.map((value, column) => cell(value, row, column)).join('')}</tr>`);
     const html = `<table><thead><tr>${columns.map(column => `<th>${escape(column)}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table>` +
         (note ? `<p class="note">${escape(note)}</p>` : '');
-    return { kind: 'card', title: list.length > chosen.length ? `${name} (${chosen.length}/${list.length} 行)` : name, html, css,
+    return { kind: 'card', title: list.length > chosen.length ? t('panel.rows', name, chosen.length, list.length) : name, html, css,
         theme: { palette: 'light', accent: '#c2417c', width: Math.min(620, Math.max(300, 90 + columns.length * 88)) } };
 }
 

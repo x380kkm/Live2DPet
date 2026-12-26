@@ -50,7 +50,7 @@ async function run() {
     const n = text => items.find(item => item.text === text).n;
     const { box } = items.find(item => item.text === '小屋 (1)');
     assert.equal(await js(`reader.at(${JSON.stringify({ x: box.x + box.w / 2, y: box.y + box.h / 2 })})`), '小屋 (1)');
-    assert.equal(await js('reader.at({ x: 0.95, y: 0.95 })'), '空白处');
+    assert.equal(await js('reader.at({ x: 0.95, y: 0.95 })'), null);
     const locate = target => js(`reader.locate(${JSON.stringify(target)})`);
     const before = await locate({ frame, n: n('小屋 (1)') });
     // Another line above it moves the button and its number goes up. It is still the same one.

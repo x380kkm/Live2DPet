@@ -1,7 +1,10 @@
 'use strict';
 
 const { app, dialog } = require('electron');
+const { closest, t } = require('../i18n');
 
+// Only known once the app is ready.
+const systemLanguage = () => closest(app.getLocale());
 const allowMic = app.commandLine.hasSwitch('allow-mic');
 const tools = app.commandLine.hasSwitch('classic') ? undefined : 'play';
 
@@ -13,7 +16,7 @@ async function runService() {
     app.setPath('userData', directory);
     app.disableHardwareAcceleration();
     await app.whenReady();
-    const service = await startService({ home, allowMic, tools, onQuit: () => app.quit() });
+    const service = await startService({ home, allowMic, tools, systemLanguage, onQuit: () => app.quit() });
     let closing;
     app.on('before-quit', event => {
         if (closing) return;
@@ -44,8 +47,8 @@ if (app.commandLine.hasSwitch('self-test')) {
     app.quit();
 } else {
     const { boot } = require('./main');
-    boot({ openSettings: app.commandLine.hasSwitch('settings'), allowMic, tools }).catch(error => {
-        dialog.showErrorBox('AliceVTB 无法启动', error.message);
+    boot({ openSettings: app.commandLine.hasSwitch('settings'), allowMic, tools, systemLanguage }).catch(error => {
+        dialog.showErrorBox(t('app.failed'), error.message);
         app.quit();
     });
 }

@@ -1,6 +1,7 @@
 'use strict';
 
 const { setTimeout: pause } = require('node:timers/promises');
+const { t } = require('../../i18n');
 
 const WHOLE = Object.freeze({ x: 0, y: 0, w: 1, h: 1 });
 const READ_LIMIT_MS = 20_000;
@@ -11,11 +12,14 @@ const MAX_AIMS = 3;
 const CLICKS_PER_AIM = 10;
 const CLICK_GAP_MS = 60;
 
-// Only messages written for the user, which are in Chinese, leave the service. Raw errors can contain paths.
+// Codes such as ENOENT, ERR_INVALID_URL and ABORT_ERR belong to Node.
+const FOREIGN = /^E[A-Z0-9]+$|ERR|MODULE_NOT_FOUND/u;
+
+// Only what the hands say about themselves leaves the service. Raw errors can contain paths.
 function explain(error, fallback) {
-    const { code, message } = error ?? {};
-    const safe = typeof code === 'string' && typeof message === 'string' && message.length <= 200 &&
-        /\p{Script=Han}/u.test(message) && !/[a-z]:[\\/]|\\\\|(?:^|[\s'"(])\/[\w.-]+\/|bearer|token/iu.test(message);
+    const { code, message, syscall } = error ?? {};
+    const safe = typeof code === 'string' && !FOREIGN.test(code) && !syscall && typeof message === 'string' && message.length <= 200 &&
+        !/[a-z]:[\\/]|\\\\|(?:^|[\s'"(])\/[\w.-]+\/|bearer|token/iu.test(message);
     return safe ? message : fallback;
 }
 
@@ -126,8 +130,8 @@ async function attempt(step, { hands, frame, signal, denied, speak, pace }, prog
         const chosen = nth ? places[nth - 1] : places.length === 1 && places[0];
         if (chosen) return chosen;
         const nowhere = answer.status !== 'ambiguous' || (all.length && !places.length);
-        throw Object.assign(new Error(answer.status), { refusal: nowhere ? refused('missing', all.length ? `"${row}" 那一行没有这段文字` : undefined)
-            : refused('ambiguous', places.length ? `画面上有 ${places.length} 处, 用 row 写同一行的文字, 或用 nth 写从上到下第几处` : undefined) });
+        throw Object.assign(new Error(answer.status), { refusal: nowhere ? refused('missing', all.length ? t('step.notInRow', row) : undefined)
+            : refused('ambiguous', places.length ? t('step.several', places.length) : undefined) });
     }
     // The places that stand in one row with another text.
     async function beside(row, places) {
@@ -262,16 +266,16 @@ async function attempt(step, { hands, frame, signal, denied, speak, pace }, prog
     function blind(error) {
         const cause = denied();
         if (cause) return refused(cause);
-        if (error?.name === 'TimeoutError') return refused('failed', '电脑太忙, 没来得及看清画面, 可以重试');
+        if (error?.name === 'TimeoutError') return refused('failed', t('step.slow'));
         return refused(error?.code === 'NO_PICTURE' ? 'failed' : 'window_gone', explain(error));
     }
 
     function doubt(moved) {
-        if (restless) return '目标附近本来就在变化, 不能证明是这一步的结果';
-        if (lively && !box) return '画面本来就在变化, 不能证明是这一步的结果';
-        if (lively && !moved) return '目标附近没有变化. 画面别处一直在动, 可能已经生效, 先看新的 items 再决定';
-        if (expect?.appear && already) return '动手前就能看到这段文字, 没有看到新的';
-        if (expect?.gone && !already) return '动手前就没有看到这段文字';
+        if (restless) return t('step.restless');
+        if (lively && !box) return t('step.lively');
+        if (lively && !moved) return t('step.elsewhere');
+        if (expect?.appear && already) return t('step.already');
+        if (expect?.gone && !already) return t('step.absent');
     }
 }
 

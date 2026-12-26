@@ -1,6 +1,7 @@
 'use strict';
 
 const { z } = require('zod');
+const { t } = require('../i18n');
 
 // The description of a character made of pictures. Layers are listed from the back to the front. `parts` holds the
 // pictures of every layer, everything else only names them.
@@ -26,15 +27,15 @@ const puppetSchema = z.object({
 
 function parsePuppet(json) {
     const { success, data } = puppetSchema.safeParse(json);
-    if (!success) throw new Error('PNGTuber 清单的格式不正确');
+    if (!success) throw new Error(t('model.badPuppet'));
     const { parts, layers, rest, faces, states, poses, gaze, blink } = data;
     const used = [rest, ...[faces, states, poses].flatMap(group => Object.values(group)),
         ...gaze.map(({ eyes }) => ({ eyes })), ...(blink ? [blink.eyes, ...blink.from].map(eyes => ({ eyes })) : [])];
-    for (const slot of layers) if (!parts[slot]) throw new Error(`PNGTuber 清单缺少图层 ${slot}`);
+    for (const slot of layers) if (!parts[slot]) throw new Error(t('model.noLayer', slot));
     for (const shown of used) {
         for (const [slot, value] of Object.entries(shown)) {
             const missing = [value].flat().find(part => !Object.hasOwn(parts[slot] ?? {}, part));
-            if (missing !== undefined) throw new Error(`PNGTuber 清单的图层 ${slot} 没有 ${missing}`);
+            if (missing !== undefined) throw new Error(t('model.noPart', slot, missing));
         }
     }
     return data;

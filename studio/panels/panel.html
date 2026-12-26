@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'none'; connect-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>AliceVTB · 互动</title>
+  <title>AliceVTB</title>
   <link rel="stylesheet" href="panel.css">
+  <script defer src="../../i18n/locales.js"></script>
+  <script defer src="../i18n.js"></script>
   <script defer src="content.js"></script>
   <script defer src="panel.js"></script>
 </head>
@@ -13,8 +15,8 @@
     <header>
       <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 5h6M3 10h6M3 15h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path fill="currentColor" d="M14 3 Q14 10 20 10Q14 10 14 17Q14 10 8 10Q14 10 14 3Z"/></svg>
       <span id="kind"></span><span id="collapsed-title"></span>
-      <button id="fold" title="收起或展开" aria-label="收起或展开" aria-expanded="true"><svg viewBox="0 0 20 20"><path d="m5 12 5-5 5 5"/></svg></button>
-      <button id="dismiss" title="关闭" aria-label="关闭"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+      <button id="fold" data-i18n-title="panel.fold" title="收起或展开" data-i18n-label="panel.fold" aria-label="收起或展开" aria-expanded="true"><svg viewBox="0 0 20 20"><path d="m5 12 5-5 5 5"/></svg></button>
+      <button id="dismiss" data-i18n-title="panel.close" title="关闭" data-i18n-label="panel.close" aria-label="关闭"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
     </header>
     <div id="viewport"><div id="surface"></div></div>
   </main>

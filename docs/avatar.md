@@ -6,13 +6,13 @@
 
 ![角色设置窗口](images/settings.png)
 
-点击桌宠或托盘图标打开设置. 在形象旁编辑角色名, 在人设中写明性格, 说话语气和称呼. 窗口还可以调整尺寸, 背景, 目光跟随, 字幕气泡和声音. 点击 "保存设置" 或按 `Ctrl+S` 应用修改. 点击 "收起到托盘" 或按 `Esc` 可收起设置窗, 桌宠仍可继续显示.
+点击桌宠或托盘图标打开设置. 在形象旁编辑角色名, 在人设中写明性格, 说话语气和称呼. 窗口还可以调整尺寸, 背景, 目光跟随, 字幕气泡和声音. 标题栏右边换语言, 选了立即生效. 点击 "保存设置" 或按 `Ctrl+S` 应用修改. 点击 "收起到托盘" 或按 `Esc` 可收起设置窗, 桌宠仍可继续显示.
 
 语音可选系统语音, 本机 VOICEVOX 或静音. 语音引擎暂时不可用时, 启动它后点击 "重试". 输入试播台词或留空使用示例. "试播" 会保存当前设置并在桌宠隐藏时重新显示它. 播报时再次点击可停止. 静音时也可通过开启字幕气泡预览台词.
 
 ## 现成的角色
 
-[characters](../characters) 中的设定可以直接应用, 包含角色名, 人设和配套的声音. 立绘要自己下载, 再转换成 [PNGTuber](#使用图片做的角色).
+[characters](../characters) 中的设定可以直接应用, 包含角色名, 人设和配套的声音. 立绘要自己下载, 再转换成 [PNGTuber](#使用图片做的角色). 名字和人设有中, 英, 日三种, 跟着界面语言换. 自己写设定时, 其他语言的 `character` 和 `persona` 放在 `i18n` 里, 没有就一直用原来的.
 
 | 设定 | 声音 | 立绘 | 作品中的署名 |
 | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ npm run avatar:sample
 
 ## 舞台接口
 
-页面按顺序引入 `libs/pixi.min.js`, `studio/avatar/pixi-safe.js`, `studio/avatar/acting.js`, `studio/avatar/puppet.js`, `studio/avatar/avatar.js`, 再加载 `studio/avatar/avatar.css`. 容器需要明确的宽和高. `pixi-safe.js` 来自 [@pixi/unsafe-eval 7.4.3](https://www.npmjs.com/package/@pixi/unsafe-eval/v/7.4.3), 使用包内 `dist/unsafe-eval.min.js` 并附带其 MIT 许可. 它让 Pixi 在不允许动态编译 JavaScript 的页面中运行.
+页面按顺序引入 `i18n/locales.js`, `studio/i18n.js`, `libs/pixi.min.js`, `studio/avatar/pixi-safe.js`, `studio/avatar/acting.js`, `studio/avatar/puppet.js`, `studio/avatar/avatar.js`, 再加载 `studio/avatar/avatar.css`. 容器需要明确的宽和高. `pixi-safe.js` 来自 [@pixi/unsafe-eval 7.4.3](https://www.npmjs.com/package/@pixi/unsafe-eval/v/7.4.3), 使用包内 `dist/unsafe-eval.min.js` 并附带其 MIT 许可. 它让 Pixi 在不允许动态编译 JavaScript 的页面中运行.
 
 ```js
 const avatar = new AliceAvatar(document.querySelector('#avatar'));

@@ -1,5 +1,7 @@
 'use strict';
 
+const { t } = require('../../i18n');
+
 const MAX_REPLY = 24 * 1024 * 1024;
 const operation = /^[A-Za-z][A-Za-z0-9_.:/-]{0,95}$/;
 const sensitiveKey = /^(?:stack|authorization|password|secret|(?:access[_-]?|refresh[_-]?)?token|api[_-]?key|private[_-]?key)$/i;
@@ -13,7 +15,7 @@ function failure(error, secrets) {
         !secrets.some(secret => error.message.includes(secret))) {
         return { code: error.code, message: error.message };
     }
-    return { code: 'CONTROL_FAILED', message: '管理操作失败, 请检查本机服务状态' };
+    return { code: 'CONTROL_FAILED', message: t('control.failed') };
 }
 
 function send(res, status, bytes) {
@@ -34,10 +36,10 @@ function createControl(onControl, secrets, deadlineMs, urgent = []) {
         if (typeof name !== 'string' || !operation.test(name) || Object.hasOwn(Object.prototype, name) ||
             !args || typeof args !== 'object' || Array.isArray(args) ||
             Object.keys(body).some(key => key !== 'operation' && key !== 'args')) {
-            return fail(res, 400, 'INVALID_REQUEST', '管理请求须包含操作名和参数对象');
+            return fail(res, 400, 'INVALID_REQUEST', t('control.badRequest'));
         }
         // Keep management capacity independent of MCP clients waiting for events. The user can always stop the AI.
-        if (pending.size >= 16 && !urgent.includes(name)) return fail(res, 429, 'BUSY', '管理请求过多');
+        if (pending.size >= 16 && !urgent.includes(name)) return fail(res, 429, 'BUSY', t('control.crowded'));
         const controller = new AbortController();
         const cancel = () => {
             controller.abort();
@@ -50,7 +52,7 @@ function createControl(onControl, secrets, deadlineMs, urgent = []) {
         }
         const timer = setTimeout(() => {
             cancel();
-            fail(res, 504, 'REQUEST_TIMEOUT', '管理操作超时, 请先确认服务状态');
+            fail(res, 504, 'REQUEST_TIMEOUT', t('control.timeout'));
         }, deadlineMs);
         pending.add(cancel);
         res.once('close', cancel);
@@ -64,7 +66,7 @@ function createControl(onControl, secrets, deadlineMs, urgent = []) {
                 return value;
             });
             if (secrets.some(secret => bytes.includes(secret))) throw new Error('Sensitive control result');
-            if (Buffer.byteLength(bytes) > MAX_REPLY) return fail(res, 500, 'RESPONSE_TOO_LARGE', '管理响应过大');
+            if (Buffer.byteLength(bytes) > MAX_REPLY) return fail(res, 500, 'RESPONSE_TOO_LARGE', t('control.long'));
             send(res, 200, bytes);
         } catch (error) {
             if (controller.signal.aborted) return;

@@ -2,6 +2,8 @@
 
 const { captionSlot, captionBounds, thoughtBounds } = require('./layout');
 const { floatingWindow } = require('./window');
+const { lengthOf } = require('../../runtime/speech/language');
+const { t } = require('../../i18n');
 
 const thoughtRoom = { width: 252, height: 150 };
 
@@ -11,7 +13,7 @@ function createBubble(style, { show, onMeasured }) {
 
     function open() {
         if (view) return;
-        const next = floatingWindow('bubble.html', 'AliceVTB · 气泡', { width: 270, height: 100, focusable: false });
+        const next = floatingWindow('bubble.html', `AliceVTB · ${t('pet.bubble')}`, { width: 270, height: 100, focusable: false });
         view = next;
         next.receive('measured', (id, width, height) => {
             if (view !== next || id !== layout?.id || !Number.isFinite(width) || !Number.isFinite(height)) return;
@@ -29,7 +31,7 @@ function createBubble(style, { show, onMeasured }) {
         }).catch(error => {
             if (view !== next) return;
             close();
-            console.warn('[Pet] 无法显示气泡', error.message);
+            console.warn('[Pet]', error.message);
         });
     }
 
@@ -64,7 +66,8 @@ function createBubble(style, { show, onMeasured }) {
         fit(room) {
             if (!line || !view?.loaded) return null;
             if (layout?.width !== room.width || layout.height !== room.height) {
-                layout = { id: ++count, style, ...line, width: room.width, height: room.height };
+                layout = { id: ++count, style, ...line, width: room.width, height: room.height, lang: t('lang.tag'),
+                    reading: Math.max(2000, Math.min(11200, lengthOf(line.cue.text) * 165)) };
                 view.send('layout', layout);
             }
             return size;

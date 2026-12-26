@@ -7,6 +7,7 @@ const { setTimeout: wait } = require('node:timers/promises');
 const { fail } = require('../maa/engine');
 const { connectPage, listPages } = require('./page');
 const { pageHands } = require('./index');
+const { t } = require('../../i18n');
 
 const OPEN_LIMIT_MS = 30_000;
 // 端口由浏览器自己挑, 只对本机开放. 被别的窗口盖住时网页也照常运行.
@@ -30,7 +31,7 @@ async function start(args) {
         await new Promise((resolve, reject) => child.once('spawn', resolve).once('error', reject));
         return child.unref();
     }
-    throw fail('NO_BROWSER', '没有找到 Edge 或 Chrome');
+    throw fail('NO_BROWSER', t('web.noBrowser'));
 }
 
 /**
@@ -65,18 +66,18 @@ function createBrowser({ home, launch = start }) {
         listWindows: async () => (await pages()).map(({ window }) => window),
         async createHands({ window }) {
             const page = (await pages()).find(item => item.window.pid === window.pid);
-            if (!page) throw fail('WINDOW_GONE', '这个网页已经关闭');
+            if (!page) throw fail('WINDOW_GONE', t('web.gone'));
             return pageHands(await connectPage(page.endpoint, page.id));
         },
         async open(address) {
-            if (!URL.canParse(address) || !/^https?:$/.test(new URL(address).protocol)) throw fail('BAD_ADDRESS', '需要 http 或 https 开头的网址');
+            if (!URL.canParse(address) || !/^https?:$/.test(new URL(address).protocol)) throw fail('BAD_ADDRESS', t('web.badAddress'));
             const before = new Set((await pages()).map(({ id }) => id));
             await launch([...FLAGS, `--user-data-dir=${folder}`, new URL(address).href]);
             for (const end = performance.now() + OPEN_LIMIT_MS; performance.now() < end; await wait(250)) {
                 const page = (await pages()).find(({ id }) => !before.has(id));
                 if (page) return page.window;
             }
-            throw fail('NO_BROWSER', '浏览器没有打开这个网页');
+            throw fail('NO_BROWSER', t('web.notOpened'));
         }
     };
 }

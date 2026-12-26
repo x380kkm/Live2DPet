@@ -189,6 +189,18 @@ async function run() {
         await js('document.querySelector("#persona").value = "只说可核对的结果。"');
         await click('#save-settings');
         await poll(() => service.character.get().persona.startsWith('只说'), 'save character');
+        // Another language counts at once in every window. What the user wrote stays as it is.
+        const speak = async (language, tag) => {
+            await js(`(() => { const field = document.getElementById('uiLanguage'); field.value = '${language}'; field.dispatchEvent(new Event('change')); })()`);
+            for (const win of [main, pet.window()]) await until(`document.documentElement.lang === '${tag}'`, win);
+        };
+        await speak('ja', 'ja-JP');
+        assert.deepEqual(await js('["#save-settings", "#toggle-pet", "#trial"].map(name => document.querySelector(name).innerText.trim())'), ['設定を保存', 'キャラクターを隠す', '試聴']);
+        assert.equal(await js('document.getElementById("btn-close").title', pet.window()), 'キャラクターを隠す');
+        assert.equal(main.getTitle(), 'AliceVTB · 設定');
+        assert((await js('document.getElementById("persona").value')).startsWith('只说'));
+        await speak('zh', 'zh-CN');
+        assert.equal(await js('document.getElementById("save-settings").innerText.trim()'), '保存设置');
         await click('#toggle-pet');
         await poll(() => !pet.visible(), 'hide pet');
         await cli('avatar', 'show');

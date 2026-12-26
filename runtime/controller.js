@@ -10,6 +10,7 @@ const { connectorStore } = require('./connectors');
 const { createListener } = require('./listen');
 const { inspectFile } = require('./data/readers');
 const live2d = require('./live2d');
+const { t } = require('../i18n');
 
 function fail(code, message) { throw new SessionError(code, message); }
 
@@ -55,7 +56,7 @@ function createController({ library, session, workspace, character, presentation
             if (!local && !micAllowed) fail('MIC_DISABLED', '本次服务尚未授权 MCP 收音, 请先在本机执行 mic allow');
             if (!local && session.status().phase === 'paused') fail('PAUSED', '请等待用户恢复');
             await listener.start({ language: language || library.settings.inputLanguage, continuous: action === 'start' });
-        } else if (action !== 'status') fail('INVALID_INPUT', '不支持的收音操作');
+        } else if (action !== 'status') fail('INVALID_INPUT', t('mic.badAction'));
         return { ...listener.state(), allowedForAgent: micAllowed };
     }
 
@@ -261,15 +262,15 @@ function createController({ library, session, workspace, character, presentation
             signal?.throwIfAborted();
             if (operation.startsWith('session.')) return await sessionAction({ ...args, action: operation.slice(8) }, true);
             if (operation.startsWith('avatar.')) return await character.perform(operation.slice(7), args, true, signal);
-            if (!play && operation.startsWith('play.')) fail('NO_PLAY', '当前服务用的是旧工具, 请退出后不带 --classic 重新启动');
-            if (!Object.hasOwn(operations, operation)) fail('UNKNOWN_OPERATION', '未知的本机管理命令');
+            if (!play && operation.startsWith('play.')) fail('NO_PLAY', t('play.classic'));
+            if (!Object.hasOwn(operations, operation)) fail('UNKNOWN_OPERATION', t('control.unknown'));
             return await operations[operation](args, signal);
         } catch (error) {
             if (error instanceof SessionError) throw error;
-            if (error.name === 'ZodError') fail('INVALID_INPUT', `配置项 ${error.issues[0].path.join('.') || 'input'} 无效`);
-            if (error.name === 'AbortError') fail('INTERRUPTED', '请求被取消');
+            if (error.name === 'ZodError') fail('INVALID_INPUT', t('control.invalid', error.issues[0].path.join('.') || 'input'));
+            if (error.name === 'AbortError') fail('INTERRUPTED', t('play.cancelled'));
             if (['DataError', 'NotebookError'].includes(error.name)) fail(error.code, error.message);
-            fail('CONTROL_FAILED', error.code ? '请检查本机文件、设备或游戏连接' : error.message.slice(0, 320));
+            fail('CONTROL_FAILED', error.code ? t('control.trouble') : error.message.slice(0, 320));
         }
     }
 

@@ -4,6 +4,7 @@ const { BrowserWindow, screen } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { moveAside } = require('../pet/window');
+const { language, t } = require('../../i18n');
 
 const page = path.join(__dirname, 'panel.html');
 const origin = pathToFileURL(page).href;
@@ -65,13 +66,13 @@ function createPanelWindows({ show, onClick, onDismiss, getArea }) {
         if (!view.ready || view.win.isDestroyed()) return;
         const panel = view.panel;
         const area = getArea();
-        view.win.webContents.send('panel:update', panel, Math.min(760, area.height - 12));
+        view.win.webContents.send('panel:update', panel, Math.min(760, area.height - 12), language());
     }
     function create(panel) {
         const win = new BrowserWindow({
             width: Math.min(getArea().width, (panel.theme.width || 328) + 20), height: 160,
             show: false, frame: false, transparent: true, hasShadow: false, thickFrame: false,
-            title: 'AliceVTB · 互动', backgroundColor: '#00000000', alwaysOnTop: true,
+            title: `AliceVTB · ${t('panel.title')}`, backgroundColor: '#00000000', alwaysOnTop: true,
             skipTaskbar: true, resizable: false, fullscreenable: false, maximizable: false, minimizable: false,
             focusable: false, webPreferences: {
                 sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,
@@ -80,6 +81,7 @@ function createPanelWindows({ show, onClick, onDismiss, getArea }) {
         });
         const view = { win, panel, ready: false, moved: false };
         const web = win.webContents;
+        win.on('page-title-updated', event => event.preventDefault());
         win.setAlwaysOnTop(true, 'screen-saver');
         win.on('will-move', () => { view.moved = true; });
         web.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -133,7 +135,7 @@ function createPanelWindows({ show, onClick, onDismiss, getArea }) {
         return moved;
     }
     return {
-        sync, avoid, window: id => windows.get(id)?.win ?? null,
+        sync, avoid, refresh: reflow, window: id => windows.get(id)?.win ?? null,
         destroy() {
             sync([]);
             disposed = true;

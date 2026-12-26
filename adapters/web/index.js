@@ -5,6 +5,7 @@ const { fail } = require('../maa/engine');
 const { keyCode, keyName } = require('../maa/keys');
 const { along, routeOf, isPoint } = require('../route');
 const { connectPage } = require('./page');
+const { t } = require('../../i18n');
 
 const BUTTONS = { left: 1, right: 2, middle: 4 };
 // 别的方法拼不出来的动作可以自己发, 但只限输入.
@@ -66,7 +67,7 @@ function pageHands(page) {
     function codesOf(names) {
         return names.map(name => {
             const code = MODIFIERS[keyName(name)]?.code ?? keyCode(name);
-            if (code === undefined) throw notSent(`不支持按键 ${name}. 可用字母, 数字, 方向键, F1 到 F12 和常用单键`);
+            if (code === undefined) throw notSent(t('hands.badKey', name));
             return code;
         });
     }
@@ -99,13 +100,15 @@ function pageHands(page) {
     async function landed(jobs) {
         try { await Promise.all(jobs); }
         catch (error) {
-            if (error.delivered) throw fail('UNKNOWN', error.message);
-            throw page.alive() ? notSent(error.message) : notSent('浏览器页面已经关闭', 'window_gone');
+            // 浏览器自己的报错没有 code, 不往外传.
+            const said = error.code ? error.message : '';
+            if (error.delivered) throw fail('UNKNOWN', said);
+            throw page.alive() ? notSent(said) : notSent(t('web.closed'), 'window_gone');
         }
     }
     async function perform({ do: kind, at, to, path, by, ms, key: name, text, burst, button = 'left', replace, answer } = {}, { signal } = {}) {
-        if (signal?.aborted) throw notSent('动手前已被叫停');
-        if (!page.alive()) throw notSent('浏览器页面已经关闭', 'window_gone');
+        if (signal?.aborted) throw notSent(t('hands.stopped'));
+        if (!page.alive()) throw notSent(t('web.closed'), 'window_gone');
         if (answer !== undefined) page.answering?.(answer);
         const { height } = page.size;
         const point = spot;
@@ -114,14 +117,14 @@ function pageHands(page) {
         const lift = (place = at, count = 1) => mouse('mouseReleased', point(place), { button, clickCount: count });
         const click = () => [mouse('mouseMoved', point(at)), pressed(), lift()];
 
-        if ((['click', 'double', 'hover', 'scroll', 'swipe'].includes(kind) && !isPoint(at)) || !BUTTONS[button]) throw notSent('动作参数不正确');
+        if ((['click', 'double', 'hover', 'scroll', 'swipe'].includes(kind) && !isPoint(at)) || !BUTTONS[button]) throw notSent(t('hands.badAction'));
         if (kind === 'click' && ms) {
             held = button;
             const jobs = [mouse('mouseMoved', point(at)), pressed()];
             await wait(ms, undefined, { signal }).catch(() => {});
             if (held) { held = undefined; jobs.push(lift()); }
             await landed(jobs);
-            if (signal?.aborted || round !== mine) throw fail('UNKNOWN', '动作做到一半被叫停');
+            if (signal?.aborted || round !== mine) throw fail('UNKNOWN', t('hands.halfway'));
         } else if (kind === 'click') {
             // 先问这里是什么, 点击之后页面可能就变了.
             const place = burst ? undefined : page.read?.('at', at).catch(() => undefined);
@@ -137,8 +140,9 @@ function pageHands(page) {
                 flying = [];
                 throw error;
             }
-            const on = await place, writing = burst ? false : await page.read?.('writing', at).catch(() => false);
-            return { sent: true, ...(writing ? { on: '输入框', writing } : on ? { on } : {}) };
+            const text = await place, writing = burst ? false : await page.read?.('writing', at).catch(() => false);
+            if (writing) return { sent: true, on: t('web.field'), writing };
+            return { sent: true, ...(text === undefined ? {} : { on: text === null ? t('web.empty') : text || t('web.wordless') }) };
         } else if (kind === 'double') await landed([...click(), pressed(2), lift(at, 2)]);
         else if (kind === 'hover') await landed([mouse('mouseMoved', point(at))]);
         else if (kind === 'scroll' && Number.isFinite(by)) await landed([mouse('mouseWheel', point(at), { deltaX: 0, deltaY: Math.round(by * height * 0.8) })]);
@@ -154,7 +158,7 @@ function pageHands(page) {
             const stopped = round !== mine || signal?.aborted;
             if (held) { held = undefined; jobs.push(lift(stopped ? at : route.at(-1))); }
             await landed(jobs);
-            if (stopped) throw fail('UNKNOWN', '动作做到一半被叫停');
+            if (stopped) throw fail('UNKNOWN', t('hands.halfway'));
         } else if (kind === 'key' && keyName(name) === 'f5') {
             // 浏览器自己的快捷键不经过网页, 要另外告诉它.
             await landed([page.send('Page.reload')]);
@@ -164,7 +168,7 @@ function pageHands(page) {
             // 已经被 release 松开的不再松一次.
             jobs.push(...press([]));
             await landed(jobs);
-            if (signal?.aborted || round !== mine) throw fail('UNKNOWN', '动作做到一半被叫停');
+            if (signal?.aborted || round !== mine) throw fail('UNKNOWN', t('hands.halfway'));
         } else if (kind === 'type' && typeof text === 'string' && text) {
             // 选中已有的文字, 打出的第一个字会替换它.
             if (replace) await landed([page.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', commands: ['selectAll'] }), page.send('Input.dispatchKeyEvent', { type: 'keyUp' })]);
@@ -172,7 +176,7 @@ function pageHands(page) {
             const typed = [...text].flatMap(char => /[ -~]/.test(char) ? ['keyDown', 'keyUp'].map(type => page.send('Input.dispatchKeyEvent', { type, key: char, windowsVirtualKeyCode: keyCode(char) ?? 0, ...(type === 'keyDown' ? { text: char } : {}) })) : [page.send('Input.insertText', { text: char })]);
             await landed(typed);
         }
-        else throw notSent('动作参数不正确');
+        else throw notSent(t('hands.badAction'));
         return { sent: true };
     }
 
@@ -180,9 +184,9 @@ function pageHands(page) {
         perform,
         // 从现在起按着这些键, 指针在这里, 按下或松开. 没有写到的保持原样. 不核对结果, 给一秒要改很多次的操作用.
         async hold({ keys: names, at, down, button = 'left' }, { signal } = {}) {
-            if (signal?.aborted) throw notSent('动手前已被叫停');
-            if (!page.alive()) throw notSent('浏览器页面已经关闭', 'window_gone');
-            if (at && !isPoint(at)) throw notSent('动作参数不正确');
+            if (signal?.aborted) throw notSent(t('hands.stopped'));
+            if (!page.alive()) throw notSent(t('web.closed'), 'window_gone');
+            if (at && !isPoint(at)) throw notSent(t('hands.badAction'));
             const jobs = names ? press(codesOf(names)) : [];
             if (at) {
                 pointer = at;
@@ -199,8 +203,8 @@ function pageHands(page) {
         },
         // 直接发浏览器的输入消息, 坐标是网页像素. 按下的记着怎么松开, 免得脚本结束后还按着.
         async raw(method, params, { signal } = {}) {
-            if (signal?.aborted) throw notSent('动手前已被叫停');
-            if (!RAW.test(method)) throw notSent('只能发输入消息, 例如 Input.dispatchMouseEvent, Input.dispatchTouchEvent, Input.synthesizePinchGesture');
+            if (signal?.aborted) throw notSent(t('hands.stopped'));
+            if (!RAW.test(method)) throw notSent(t('web.onlyInput'));
             const { type, button: used, code, key: letter } = params, name = `${method} ${used ?? code ?? letter ?? ''}`;
             const undo = { mousePressed: 'mouseReleased', keyDown: 'keyUp', rawKeyDown: 'keyUp', touchStart: 'touchCancel' }[type];
             if (undo) loose.set(name, { ...params, type: undo, ...(undo === 'touchCancel' ? { touchPoints: [] } : {}), text: undefined });
@@ -218,7 +222,7 @@ function pageHands(page) {
         locate: target => page.read('locate', target ?? {}),
         async changed(region, since) {
             const result = await page.read('changed', region, since);
-            if (result === null) throw fail('FRAME_GONE', '用来比较的画面已经过期');
+            if (result === null) throw fail('FRAME_GONE', t('hands.oldFrame'));
             return result;
         },
         async release() {

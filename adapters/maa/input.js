@@ -4,6 +4,7 @@ const { setTimeout: wait } = require('node:timers/promises');
 const { fail } = require('./engine');
 const { keyCode } = require('./keys');
 const { along, routeOf, isPoint } = require('../route');
+const { t } = require('../../i18n');
 
 const HOLD_MS = 50;
 const DOUBLE_GAP_MS = 70;
@@ -15,7 +16,7 @@ const notSent = (message, reason) => fail('NOT_SENT', message, reason ? { reason
 function codesOf(names) {
     return names.map(name => {
         const code = keyCode(name);
-        if (code === undefined) throw notSent(`不支持按键 ${name}. 可用字母, 数字, 方向键, F1 到 F12 和常用单键`);
+        if (code === undefined) throw notSent(t('hands.badKey', name));
         return code;
     });
 }
@@ -23,20 +24,20 @@ function codesOf(names) {
 // 动手前检查参数, 不合格的动作一步也不发.
 function parse(action) {
     const { do: kind, at, ms, key, text, button = 'left', replace } = action ?? {};
-    if (!Object.hasOwn(CONTACTS, button)) throw notSent('动作参数不正确');
-    if (replace) throw notSent('这个窗口不支持先清空, 用退格键一个个删');
+    if (!Object.hasOwn(CONTACTS, button)) throw notSent(t('hands.badAction'));
+    if (replace) throw notSent(t('hands.noReplace'));
     const timed = ms === undefined || (ms >= 0 && ms <= 15_000);
     if (['click', 'double', 'hover'].includes(kind) && timed && isPoint(at)) return { kind, at, ms, button };
     if (kind === 'swipe' && timed && routeOf(action)) return { kind, at, route: routeOf(action), ms: ms ?? 300, button };
     if (kind === 'key' && timed && typeof key === 'string') return { kind, codes: codesOf(key.length > 1 ? key.split('+') : [key]), ms: ms ?? HOLD_MS };
     if (kind === 'key') {
-        throw notSent('动作参数不正确');
+        throw notSent(t('hands.badAction'));
     }
     if (kind === 'type' && typeof text === 'string' && text && text.length <= 500) {
-        if (/[\0-\x1f\x7f]/u.test(text)) throw notSent('文字中不能有换行或控制字符, 换行请用 enter 键');
+        if (/[\0-\x1f\x7f]/u.test(text)) throw notSent(t('hands.noBreaks'));
         return { kind, text };
     }
-    throw notSent('动作参数不正确');
+    throw notSent(t('hands.badAction'));
 }
 
 function createInput(target) {
@@ -62,7 +63,7 @@ function createInput(target) {
         ];
         let sent = false;
         async function send(job) {
-            if (!await job) throw new Error('系统拒绝了这次输入, 目标可能以管理员身份运行');
+            if (!await job) throw fail('REFUSED', t('hands.refused'));
             sent = true;
         }
         async function press() {
@@ -80,10 +81,10 @@ function createInput(target) {
             await wait(ms ?? HOLD_MS);
             await lift();
         }
-        const goOn = () => { if (stopped()) throw new Error('动作做到一半被叫停'); };
+        const goOn = () => { if (stopped()) throw fail('HALFWAY', t('hands.halfway')); };
 
-        if (stopped()) throw notSent('动手前已被叫停');
-        if (!target.alive()) throw notSent('目标窗口已经关闭', 'window_gone');
+        if (stopped()) throw notSent(t('hands.stopped'));
+        if (!target.alive()) throw notSent(t('hands.gone'), 'window_gone');
         try {
             if (kind === 'click') await click();
             if (kind === 'hover') await send(target.move(...point(at)));
@@ -124,16 +125,18 @@ function createInput(target) {
         } catch (error) {
             await release();
             // 网页的输入可能已经送到, 只是没有等到回执. 这种情况不能当作没有发出, 否则会重复点击.
-            if (!sent && !error.delivered) throw notSent(error.message, target.alive() ? undefined : 'window_gone');
-            throw fail('UNKNOWN', error.message);
+            // 框架自己的报错没有 code, 不往外传.
+            const said = error.code ? error.message : '';
+            if (!sent && !error.delivered) throw notSent(said, target.alive() ? undefined : 'window_gone');
+            throw fail('UNKNOWN', said);
         }
     }
     // 从现在起按着这些键, 指针在这里, 按下或松开. 没有写到的保持原样. 不核对结果, 给一秒要改很多次的操作用.
     let pointer = { x: 0.5, y: 0.5 };
     async function hold({ keys, at, down, button = 'left' }, { signal, client }) {
-        if (signal?.aborted) throw notSent('动手前已被叫停');
-        if (!target.alive()) throw notSent('目标窗口已经关闭', 'window_gone');
-        if (at && !isPoint(at)) throw notSent('动作参数不正确');
+        if (signal?.aborted) throw notSent(t('hands.stopped'));
+        if (!target.alive()) throw notSent(t('hands.gone'), 'window_gone');
+        if (at && !isPoint(at)) throw notSent(t('hands.badAction'));
         const wanted = keys && new Set(codesOf(keys)), jobs = [];
         const point = ({ x, y }) => [Math.min(client.width - 1, Math.floor(x * client.width)), Math.min(client.height - 1, Math.floor(y * client.height))];
         if (wanted) {

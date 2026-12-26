@@ -1,5 +1,7 @@
 # 接入 MCP
 
+**[English](mcp.en.md)** | **[日本語](mcp.ja.md)** | **中文**
+
 这份说明写给照着做的 agent.
 
 命令按 PowerShell 7 写. Windows 自带的 5.1 会吃掉参数里的双引号, 在那里把 JSON 存成文件, 用 `'@文件名'` 传.
@@ -53,11 +55,13 @@ macOS 和 Linux 上只能玩网页, 没有正式测试.
 
    `status` 返回一行 JSON, 其中 `play.grant.mode` 是 `none`, 表示还没有交出窗口. 第二条让角色说一句话.
 
+4. 语言第一次启动时跟随系统. 用户说别的语言时换一下, 工具说明, 规则和角色的话都会跟着换: `node bin/alice.cjs language zh`, `en` 或 `ja`.
+
 ### 用打包好的程序
 
 从 [Releases](https://github.com/x380kkm/Live2DPet/releases/latest) 下载 `AliceVTB.exe`, 双击运行. 它没有签名, Windows 第一次会拦, 点 "更多信息", 再点 "仍要运行". 命令行和 MCP 仍然需要 Node.js.
 
-它启动后把两个小脚本放进用户目录. 下文的 `bin/alice.cjs` 换成 `"$HOME/.alicevtb/bin/alice.cjs"`, `"$PWD/bin/alice-mcp.cjs"` 换成 `"$HOME/.alicevtb/bin/alice-mcp.cjs"`.
+它启动后把几个小脚本放进用户目录. 下文的 `bin/alice.cjs` 换成 `"$HOME/.alicevtb/bin/alice.cjs"`, `"$PWD/bin/alice-mcp.cjs"` 换成 `"$HOME/.alicevtb/bin/alice-mcp.cjs"`.
 
 ## 接到客户端
 
@@ -132,6 +136,7 @@ look {}
   "v": 2, "heard": [], "results": [],
   "grant": { "mode": "play", "secondsLeft": 1800, "scripts": true },
   "rules": "# 默认游玩规则 ...",
+  "language": "台词用中文写, 人设另有要求时按人设.",
   "window": { "title": "示例页", "width": 1264, "height": 882 },
   "frame": "465757-1",
   "items": "1 领取处\n2 金币\n3 0\n4 领取"

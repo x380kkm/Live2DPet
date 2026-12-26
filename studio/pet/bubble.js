@@ -33,13 +33,14 @@
         if (index + 1 < pages.length) timer = setTimeout(advance, Math.ceil((index + 1) * interval - elapsed));
     }
 
-    function layout({ id, style, cue, width, height, sequence: next }) {
+    function layout({ id, style, cue, width, height, lang, reading, sequence: next }) {
         clearTimeout(timer);
+        document.documentElement.lang = lang;
         if (sequence !== next) {
             state.shown = 'pending';
             sequence = next;
             started = performance.now();
-            duration = Math.max(2000, Math.min(11200, cue.text.length * 165));
+            duration = reading;
         }
         state.style = style;
         const frame = styles[style];

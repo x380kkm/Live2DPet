@@ -13,6 +13,10 @@ body {
     text-align: center;
 }
 
+:root:lang(ja) body { font-family: "Yu Gothic UI", Meiryo, "Hiragino Sans", system-ui, sans-serif; }
+/* Japanese lines break between phrases, not inside of a word. */
+:lang(ja) :is(#intent, #message-text) { word-break: auto-phrase; }
+
 /* A new line starts from an empty window. Only the end of a line fades out. */
 .chat-frame { position: relative; opacity: 0; scale: .92; transform-origin: 50% 100%; }
 body[data-side="left"] .chat-frame { transform-origin: 90% 100%; }

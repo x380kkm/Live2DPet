@@ -4,6 +4,7 @@
     const { gestures, poses, findAct, expressionFor } =
         typeof window === 'undefined' ? require('./acting') : window.aliceActing;
     const { loadPuppet } = typeof window === 'undefined' ? require('./puppet') : window.alicePuppet;
+    const { t } = typeof window === 'undefined' ? require('../../i18n') : window.aliceText;
     // MotionPriority of the SDK. A cue replaces whatever the model is playing.
     const FORCE = 3;
     const emotions = {
@@ -30,7 +31,7 @@
             const script = document.createElement('script');
             script.src = `alice-model://live2d/${name}`;
             script.onload = resolve;
-            script.onerror = () => reject(new Error('还没有 Live2D 组件, 见 docs/avatar.md 的 "使用 Live2D 模型"'));
+            script.onerror = () => reject(new Error(t('model.noLive2d')));
             document.head.append(script);
         });
         live2d ??= add('live2dcubismcore.min.js').then(() => add('cubism4.min.js')).then(() => window.PIXI.live2d.Live2DModel);
@@ -43,7 +44,7 @@
         if (url.protocol !== 'alice-model:' || url.host !== 'current' || url.username || url.password ||
             url.search || url.hash || !/^\/[^/]+\.(model3|pngtuber)\.json$/i.test(url.pathname) ||
             /[\\/:?#%\x00-\x1f]/.test(decodeURIComponent(url.pathname.slice(1)))) {
-            throw new Error('请选择本机的 .model3.json 或 .pngtuber.json 文件');
+            throw new Error(t('model.pick'));
         }
         return url.href;
     }
@@ -51,14 +52,14 @@
     function checkFile(name) {
         if (typeof name !== 'string' || /[\\:?#%\x00-\x1f]/.test(name) ||
             name.split('/').some(part => !part || part === '..' || part !== part.trim())) {
-            throw new Error('模型引用了目录之外或不支持的资源路径');
+            throw new Error(t('model.badPath'));
         }
     }
 
     function prepareSettings(json, url) {
         const files = json?.FileReferences;
         if (json?.Version !== 3 || !Array.isArray(files?.Textures) || files.Textures.length === 0) {
-            throw new Error('缺少可用的 Cubism 3 模型清单或纹理');
+            throw new Error(t('model.incomplete'));
         }
         checkFile(files.Moc);
         files.Textures.forEach(checkFile);
@@ -68,7 +69,7 @@
         for (const expression of files.Expressions || []) checkFile(expression.File);
         for (const [group, motions] of Object.entries(files.Motions || {})) {
             if (Object.hasOwn(Object.prototype, group) || !Array.isArray(motions)) {
-                throw new Error('无法识别模型动作组');
+                throw new Error(t('model.badMotions'));
             }
             for (const motion of motions) {
                 checkFile(motion.File);
@@ -200,7 +201,7 @@
         }
 
         async load(modelUrl) {
-            if (!this.root) throw new Error('角色窗口已关闭');
+            if (!this.root) throw new Error(t('model.closed'));
             this.releaseModel();
             if (!modelUrl) return { type: 'fallback' };
             const controller = new AbortController();
@@ -209,7 +210,7 @@
             try {
                 const url = checkModelUrl(modelUrl);
                 const response = await fetch(url, { signal: controller.signal, redirect: 'error' });
-                if (!response.ok) throw new Error(`读取模型失败 (HTTP ${response.status})`);
+                if (!response.ok) throw new Error(t('model.http', response.status));
                 if (/\.pngtuber\.json$/i.test(new URL(url).pathname)) return this.showPuppet(await loadPuppet(await response.json(), url, controller.signal));
                 const pixi = window.PIXI;
                 const Live2DModel = pixi.live2d?.Live2DModel ?? await live2dModel();
@@ -238,9 +239,9 @@
                 return { type: 'live2d' };
             } catch (error) {
                 if (model && model !== this.model) model.destroy({ texture: true, baseTexture: true });
-                if (controller.signal.aborted) return { type: 'fallback', error: '加载已取消' };
+                if (controller.signal.aborted) return { type: 'fallback', error: t('model.cancelled') };
                 this.releaseModel();
-                return { type: 'fallback', error: error.message || '无法加载此模型' };
+                return { type: 'fallback', error: error.message || t('model.failed') };
             }
         }
 

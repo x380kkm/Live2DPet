@@ -9,6 +9,8 @@
     --input: #dcdfea;
 }
 
+:root:lang(ja) { font-family: "Segoe UI Variable", "Yu Gothic UI", Meiryo, sans-serif; }
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body, h1, h2 { margin: 0; }
@@ -66,10 +68,15 @@ input:not([type]):focus, textarea:focus { outline: none; background: white; bord
 .grow { flex: 1; }
 
 .titlebar { flex: none; height: 50px; background: white; border-bottom: 1px solid var(--line); padding: 0 10px 0 17px; -webkit-app-region: drag; }
-.mark { width: 28px; height: 28px; margin-right: 6px; }
+.mark { flex: none; width: 28px; height: 28px; margin-right: 6px; }
 .titlebar strong { font-size: 19px; font-weight: 730; letter-spacing: -.65px; }
 .titlebar strong span { color: var(--accent); }
-h1 { font-size: 13px; font-weight: 500; color: #6f7289; padding-left: 12px; margin: 0 auto 0 12px; line-height: 15px; border-left: 1px solid #dcdfed; }
+h1 { font-size: 13px; font-weight: 500; color: #6f7289; padding-left: 12px; margin: 0 auto 0 12px; line-height: 15px; border-left: 1px solid #dcdfed; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.language { display: flex; align-items: center; flex: none; padding-left: 9px; border-radius: 8px; color: #626781; transition: background-color .15s, color .15s; -webkit-app-region: no-drag; }
+.language:hover { background: #f0effa; color: var(--accent); }
+.titlebar .language .icon { width: 15px; height: 15px; }
+.language select { width: auto; height: 32px; padding: 0 24px 0 6px; border: 0; background-color: transparent; background-position: right 7px center; font-size: 12.5px; }
+.language option { color: #2c2c45; }
 .titlebar button { width: 32px; -webkit-app-region: no-drag; }
 .titlebar .icon { width: 18px; height: 18px; }
 .titlebar [data-cmd="hide"]:hover { background: #fbebf0; color: #ab435b; }

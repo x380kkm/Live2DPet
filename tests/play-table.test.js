@@ -48,6 +48,11 @@ test('numbers are read next to the right name, in one text or in a row of texts'
     assert.deepEqual([readings.value('木材'), readings.value('金币'), readings.value('没有'), readings.rate('没有')], [1200, 3450, undefined, undefined]);
     readings.take([{ text: '科技' }]);
     assert.equal(readings.value('猫薄荷'), 13, 'the last value counts while another page is open');
+    // Large numbers as Chinese, English and Japanese games write them.
+    readings.follow(['人口', 'Gold', 'Wood', 'コイン', '予算']);
+    readings.take([{ text: '人口 1.2亿' }, { text: 'Gold 1.5B' }, { text: 'Wood 5 goblins' }, { text: 'コイン 3億' }, { text: '予算 2兆' }, { text: '材料 3 B级' }, { text: 'スコア 85 Bランク' }]);
+    assert.deepEqual(['人口', 'Gold', 'Wood', 'コイン', '予算'].map(name => readings.value(name)), [1.2e8, 1.5e9, 5, 3e8, 2e12]);
+    assert.deepEqual([readings.value('材料'), readings.value('スコア')], [3, 85], 'B is a grade as well');
 });
 
 const plan = { name: '计划', columns: ['目标', '需要', '现有', '还差'], rows: [['图书馆', 25, '=SCREEN("木材")', '=B2-C2']], note: '先图书馆' };
@@ -197,7 +202,7 @@ test('viewers of a show see the program that is running, where it broke and what
     assert.match(html, /还有 20 行/);
     assert.match(html, /1 &lt; 2/);
     // The line that broke is always among those shown.
-    assert.match(editorPanel({ ...view, state: 'failed', error: '第 30 行: 没有草了' }).html, /<div class="bad"><small>30<\/small>/);
+    assert.match(editorPanel({ ...view, state: 'failed', error: '第 30 行: 没有草了', line: 30 }).html, /<div class="bad"><small>30<\/small>/);
     const session = Object.assign(new (require('node:events'))(), { record() {}, sequence: 0 }), panels = createPanels(session), show = createEditor(panels);
     show({ ...view, live: false });
     assert.equal(panels.list().length, 0, 'nobody watches');

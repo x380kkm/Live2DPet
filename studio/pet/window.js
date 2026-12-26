@@ -17,6 +17,7 @@ function floatingWindow(page, title, options) {
         },
         ...options
     });
+    win.on('page-title-updated', event => event.preventDefault());
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     win.setIgnoreMouseEvents(true);

@@ -165,6 +165,7 @@ body[data-inputs="true"]:has(#keys[data-shown="true"]) .mark.acting { display: n
     transform-origin: 90% 100%;
     transition: opacity .16s ease, scale .16s ease;
 }
+:root:lang(ja) :is(#heard, #keys kbd) { font-family: "Yu Gothic UI", Meiryo, "Hiragino Sans", system-ui, sans-serif; }
 #heard[data-shown="true"] { opacity: 1; scale: 1; transition: opacity .07s ease, scale .18s cubic-bezier(.3, 1.7, .5, 1); }
 #heard[data-offline="true"] { border-color: #b9bdd8; color: #5d6189; font-size: max(4.4vw, 11px); font-weight: 600; }
 

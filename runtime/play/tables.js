@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { writeAtomic } = require('../storage');
 const { calculate, fault, Fault } = require('./formula');
+const { t } = require('../../i18n');
 
 const MAX_TABLES = 8;
 const MAX_ROWS = 40;
@@ -119,7 +120,7 @@ class Tables {
     // Rows carry the numbers that formulas and `set` use for them.
     read(name) {
         const table = this.list.get(name);
-        if (!table) throw problem('NO_TABLE', `还没有叫 ${name} 的表, 写上 columns 就会新建`);
+        if (!table) throw problem('NO_TABLE', t('table.missing', name));
         const { columns, note, focus, every } = table;
         return { name, columns, rows: Object.fromEntries(this.values(name).map((row, index) => [index + 2, row])),
             ...(note ? { note } : {}), ...(focus ? { focus } : {}), ...(every ? { every } : {}) };
@@ -141,24 +142,24 @@ class Tables {
             return this.save();
         }
         if (columns) {
-            if (!this.list.has(name) && this.list.size >= MAX_TABLES) throw problem('TABLES_FULL', `最多 ${MAX_TABLES} 张表, 先用 drop 删掉不用的`);
+            if (!this.list.has(name) && this.list.size >= MAX_TABLES) throw problem('TABLES_FULL', t('table.many', MAX_TABLES));
             // Records grow in the background. The plan is what viewers want to see.
             if (!this.board && !record && show !== false) this.board = name;
             this.list.set(name, { name, columns, rows: [] });
         }
         const table = this.list.get(name);
-        if (!table) throw problem('NO_TABLE', `还没有叫 ${name} 的表, 写上 columns 就会新建`);
+        if (!table) throw problem('NO_TABLE', t('table.missing', name));
         if (rows) table.rows = rows.map(row => [...row]);
         for (const row of [...new Set(remove ?? [])].sort((a, b) => b - a)) table.rows.splice(row - 2, row >= 2 ? 1 : 0);
         for (const [place, value] of Object.entries(set ?? {})) {
             const column = COLUMNS.indexOf(place[0]);
             const row = Number(place.slice(1));
-            if (column >= table.columns.length || row < 1 || row > table.rows.length + 1) throw problem('NO_CELL', `${name} 没有 ${place} 这一格`);
+            if (column >= table.columns.length || row < 1 || row > table.rows.length + 1) throw problem('NO_CELL', t('table.noCell', name, place));
             if (row === 1) table.columns = table.columns.with(column, String(value));
             else table.rows[row - 2][column] = value;
         }
         table.rows.push(...(append ?? []).map(row => [...row]));
-        if (table.rows.length > MAX_ROWS) throw problem('TABLE_FULL', `一张表最多 ${MAX_ROWS} 行`);
+        if (table.rows.length > MAX_ROWS) throw problem('TABLE_FULL', t('table.long', MAX_ROWS));
         if (note !== undefined) table.note = note;
         if (focus !== undefined) table.focus = focus;
         if (record) {

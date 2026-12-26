@@ -2,7 +2,7 @@
 
 const { waveDuration, warmUp } = require('../runtime/speech');
 const { createVoices } = require('../runtime/speech/prepare');
-const { unreadable } = require('../runtime/speech/language');
+const { lengthOf, unreadable } = require('../runtime/speech/language');
 
 // Lines that wait are spoken in the order of their rank.
 const ranks = { say: 1, before: 2, hit: 3, miss: 3, reply: 4 };
@@ -17,7 +17,7 @@ const MOST_SAID_LATER = 2;
 // How long the engine may take for a line. An explanation is still worth hearing when a busy computer makes it late.
 const patienceWithEngine = { event: 34000, say: 15000, reply: 15000, miss: 12000 };
 // About how long a voice needs for a line, in milliseconds per character.
-const pace = text => text.length * (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? 150 : 215);
+const pace = text => lengthOf(text) * (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? 150 : 215);
 // How the character acts out a line when its cue names neither an emotion nor a motion.
 const manners = {
     before: [{ emotion: 'focused' }],
@@ -126,7 +126,7 @@ class StageDirector {
     think(cue) {
         clearTimeout(this.thought?.timer);
         const sequence = `thought-${++this.count}`;
-        const timer = setTimeout(() => this.forget(), Math.max(3200, Math.min(12000, cue.text.length * 210)));
+        const timer = setTimeout(() => this.forget(), Math.max(3200, Math.min(12000, lengthOf(cue.text) * 210)));
         this.thought = { sequence, timer };
         this.broadcast('thought', { sequence, cue });
     }
@@ -188,7 +188,7 @@ class StageDirector {
         // The voice follows the mood that was written, because it may have been made before the line was acted out.
         const { sequence, kind, cue, key, words } = line;
         this.broadcast('cue', { sequence, kind, cue });
-        const reading = Math.max(2400, Math.min(12500, cue.text.length * 180));
+        const reading = Math.max(2400, Math.min(12500, lengthOf(cue.text) * 180));
         if (this.silent(cue)) return this.expire(line, reading);
         // A slow engine must not hold back the lines that follow.
         this.expire(line, Math.max(reading, patienceWithEngine[kind] ?? 8000));

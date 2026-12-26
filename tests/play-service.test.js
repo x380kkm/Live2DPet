@@ -182,6 +182,31 @@ test('the AI gets the rules of the user once, and the user can turn them off or 
     assert.equal(await fs.readFile(file, 'utf8').then(own => own.includes('左边')), true, 'the text of the user stays');
 });
 
+test('the AI gets tools, rules and hints in the language of the user, and the rules again after a change', async t => {
+    const { http: open, local } = await fixture(t);
+    await local('play.grant', { pid: 4242, scripts: true });
+    const { call } = await open();
+    assert.match((await call('look')).rules, /^# 默认游玩规则/);
+    for (const [uiLanguage, heading, nobody, ...mistakes] of [
+        ['en', '# Default rules of play', /no character on the desktop/, 'Invalid step, 0: click needs target', 'line 2: oops'],
+        ['ja', '# 既定のプレイルール', /ユーザーには聞こえない/, 'ステップの書き方が違う, 0: click には target が必要', '2 行目: oops']
+    ]) {
+        await local('avatar.set', { uiLanguage });
+        const told = await call('look');
+        assert(told.rules.startsWith(heading), 'also in the middle of a conversation');
+        assert.match(told.language, uiLanguage === 'en' ? /in English/ : /日本語/, 'the client may keep the old description of the tools');
+        assert.equal((await call('look')).rules, undefined);
+        assert.match((await call('say', { text: 'hi' })).note, nobody);
+        for (const code of ['await act({ do: "click" })', '\nthrow new Error("oops")']) {
+            assert.equal((await call('script', { v: told.v, code })).script.error, mistakes.shift());
+        }
+        const { client } = await open();
+        const { tools } = await client.listTools(), words = JSON.stringify([client.getInstructions(), tools]);
+        assert(words.length < 21_000, 'tool definitions stay small');
+        assert.deepEqual([/\p{Script=Han}/u.test(words), /\p{Script=Hiragana}/u.test(words)], [uiLanguage === 'ja', uiLanguage === 'ja']);
+    }
+});
+
 test('a client learns the motions of the chosen model and hears back that a stage took its line', async t => {
     const shown = [];
     const motions = ['nod', 'cheer', 'x'.repeat(41)];
@@ -514,6 +539,8 @@ test('game profiles belong to the older tools only', async () => {
 
 test('the headless entry starts the play loop and prints what the character would show', async t => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), 'Alice 链路-'));
+    // Without settings it would speak the language of this computer.
+    await fs.writeFile(path.join(home, 'preferences.json'), '{"uiLanguage":"zh"}');
     const child = spawn(process.execPath, [bin('service.cjs')], {
         windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ALICEVTB_HOME: home }
     });

@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' alice-model://live2d; style-src 'self'; img-src 'self' data: blob: alice-model:; connect-src 'self' alice-model:; worker-src 'self' blob:; base-uri 'none'">
-  <title>AliceVTB · 桌宠</title>
+  <title>AliceVTB</title>
   <link rel="stylesheet" href="../avatar/avatar.css">
   <link rel="stylesheet" href="pet.css">
+  <script defer src="../../i18n/locales.js"></script>
+  <script defer src="../i18n.js"></script>
   <script defer src="../../libs/pixi.min.js"></script>
   <script defer src="../avatar/pixi-safe.js"></script>
   <script defer src="../avatar/acting.js"></script>
@@ -45,11 +47,11 @@
       <svg class="mouse" viewBox="0 0 26 38"><rect class="shell" x="1.5" y="1.5" width="23" height="35" rx="11.5"/><path class="left" d="M12.2 2.4v13.2h-10V13C2.2 7 6.6 2.6 12.2 2.4Z"/><path class="right" d="M13.8 2.4v13.2h10V13C23.8 7 19.4 2.6 13.8 2.4Z"/><path class="seam" d="M2 15.6h22M13 2v13.6"/><path class="wheel" d="M13 6.5v5"/></svg>
     </div>
     <div id="heard" role="status"></div>
-    <nav class="controls" aria-label="桌宠操作">
-      <button id="btn-smaller" aria-label="缩小" title="缩小"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
-      <button id="btn-bigger" aria-label="放大" title="放大"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
-      <button id="btn-settings" aria-label="打开设置" title="打开设置"><svg viewBox="0 0 20 20"><path d="M8.4 2h3.2l.6 2.1 1.8 1 2.1-.5 1.6 2.8-1.5 1.6v2l1.5 1.6-1.6 2.8-2.1-.5-1.8 1-.6 2.1H8.4l-.6-2.1-1.8-1-2.1.5-1.6-2.8L3.8 11V9L2.3 7.4l1.6-2.8 2.1.5 1.8-1Z"/><circle cx="10" cy="10" r="2.6"/></svg></button>
-      <button id="btn-close" aria-label="隐藏桌宠" title="隐藏桌宠"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button>
+    <nav class="controls" data-i18n-label="pet.controls" aria-label="桌宠操作">
+      <button id="btn-smaller" data-i18n-label="pet.smaller" aria-label="缩小" data-i18n-title="pet.smaller" title="缩小"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+      <button id="btn-bigger" data-i18n-label="pet.bigger" aria-label="放大" data-i18n-title="pet.bigger" title="放大"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
+      <button id="btn-settings" data-i18n-label="pet.settings" aria-label="打开设置" data-i18n-title="pet.settings" title="打开设置"><svg viewBox="0 0 20 20"><path d="M8.4 2h3.2l.6 2.1 1.8 1 2.1-.5 1.6 2.8-1.5 1.6v2l1.5 1.6-1.6 2.8-2.1-.5-1.8 1-.6 2.1H8.4l-.6-2.1-1.8-1-2.1.5-1.6-2.8L3.8 11V9L2.3 7.4l1.6-2.8 2.1.5 1.8-1Z"/><circle cx="10" cy="10" r="2.6"/></svg></button>
+      <button id="btn-close" data-i18n-label="pet.hide" aria-label="隐藏桌宠" data-i18n-title="pet.hide" title="隐藏桌宠"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button>
     </nav>
   </main>
 </body>

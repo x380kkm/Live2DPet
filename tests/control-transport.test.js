@@ -72,9 +72,8 @@ test('one portable client module uses distinct loopback credentials for manageme
     assert.deepEqual(Object.keys(local).sort(), ['pid', 'token', 'url']);
     assert.deepEqual(Object.keys(runtime).sort(), ['pid', 'token', 'url']);
     if (process.platform !== 'win32') assert.equal((await fs.stat(service.controlPath)).mode & 0o777, 0o600);
-    const copy = path.join(home, 'alice-client.cjs');
-    await fs.copyFile(require.resolve('../bin/alice-client.cjs'), copy);
-    const client = require(copy);
+    for (const name of ['alice-client.cjs', 'alice-texts.cjs']) await fs.copyFile(path.join(__dirname, '..', 'bin', name), path.join(home, name));
+    const client = require(path.join(home, 'alice-client.cjs'));
     assert.deepEqual(await client.control(home, 'session.select', { name: '中文 名称' }),
         { operation: 'session.select', args: { name: '中文 名称' } });
     assert.deepEqual(await client.control(home, 'catalog'), { operation: 'catalog', args: {} });

@@ -25,6 +25,7 @@ npm run test:portable    # 检查打包好的程序
 ```text
 bin/alice-mcp.cjs     stdio 连接器, 把请求转给正在运行的服务. 只用 Node 自带的模块
 bin/alice.cjs         命令行, 用户的一侧
+i18n/locales.js       中英日三种语言的全部文字
 runtime/service.js    装配: 传输, 工具, 主循环, 角色
 runtime/transport/    本机 HTTP 和两份凭据. /mcp 给 AI, /control 给用户
 runtime/play/         主循环和五个工具
@@ -42,7 +43,7 @@ adapters/maa/         Windows 窗口的手, 用 MaaFramework 截图, 识别文�
 | `schema.js`, `tools.js` | 工具的参数, 交给 AI 的说明 |
 | `script.js`, `script-worker.js` | AI 自己写的程序, 在单独的线程里运行 |
 | `tables.js`, `formula.js`, `readings.js` | 表格, 公式, 画面上的数字 |
-| `rules.md` | 默认游玩规则 |
+| `rules.md`, `rules.en.md`, `rules.ja.md` | 默认游玩规则 |
 
 `runtime/` 其余的文件由两套工具共用, 或者属于[旧工具](docs/classic.md). `adapters/bridge`, `mcp`, `ugm`, `manual` 和 `profiles/` 只有旧工具用, 但每次启动都会加载, 不能删.
 
@@ -68,7 +69,16 @@ adapters/maa/         Windows 窗口的手, 用 MaaFramework 截图, 识别文�
 
 **一个语音引擎**: 仿照 `runtime/speech/voicevox.js` 写 `listVoices` 和 `synthesize`, 在 `runtime/speech/index.js` 的 `engine` 里登记, 再加进 `runtime/library.js` 的 `provider` 和 `studio/index.html` 的选项.
 
-**玩法**: 改 `runtime/play/rules.md`. 最多 8000 字, `# 录实况` 以下的部分只在用户加了 `--live` 时给出.
+**玩法**: 改 `runtime/play/rules.md` 和另外两种语言的两份. 每份最多 8000 字, `# 录实况` 以下的部分只在用户加了 `--live` 时给出.
+
+**一段文字**: 用户和 AI 能看到的文字都在 `i18n/locales.js`, 三种语言各写一条.
+
+- 程序里用 `t('键')`, 值依次填进 `{0}`, `{1}`. 页面里给元素写 `data-i18n`, 属性写 `data-i18n-title`, `data-i18n-label` 和 `data-i18n-ph`, 脚本用 `aliceText.t()`.
+- 命令行用自己的 `bin/alice-texts.cjs`.
+- `tests/i18n.test.js` 会指出漏写的语言, 对不上的 `{0}` 和没有用到的键. 工具说明每条不超过 2048 个字符, `ai.instructions` 不超过 512 个, 更长的会被客户端截掉.
+- 只给开发者看的错误直接写英文. 旧工具不翻译.
+
+**一种语言**: 在上面两个文件里各加一整块, 再写 `runtime/play/rules.<语言>.md`, 并把其中的 "录实况" 标题加进 `rules.js` 的 `SHOW`. 语言的选单会自己多出一项.
 
 ## 不能破坏的
 
@@ -76,7 +86,7 @@ adapters/maa/         Windows 窗口的手, 用 MaaFramework 截图, 识别文�
 - 没有看到预期就不能报告 `hit`. 输入可能已经送出时报告 `unknown`, 不自动重发.
 - 用户说话, 停止和收回授权在同一个 tick 里让旧计划作废, 并松开所有按键.
 - 角色出错不影响操作. `presentation` 的每个方法都可以缺, 都立即返回.
-- `bin/alice-mcp.cjs`, `alice.cjs` 和 `alice-client.cjs` 会复制到用户目录单独运行, 不能引用仓库里的其他文件和 npm 包.
+- `bin/` 里的 `alice-mcp.cjs`, `alice.cjs`, `alice-client.cjs` 和 `alice-texts.cjs` 会复制到用户目录单独运行, 不能引用仓库里的其他文件和 npm 包.
 - 标准输出留给协议. 日志写到标准错误.
 - 交给 AI 的错误只写原因, 不带本机路径和凭据.
 

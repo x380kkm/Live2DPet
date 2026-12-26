@@ -8,6 +8,7 @@ const { listWindows, findWindow } = require('./windows');
 const { createInput } = require('./input');
 const { locate: search, plain } = require('./locate');
 const { decode, clip, toPixels, toUnits, hasShape, countChanged } = require('./picture');
+const { t } = require('../../i18n');
 
 const KEPT_FRAMES = 16;
 const MIN_TEXT_SCORE = 0.6;
@@ -113,7 +114,7 @@ async function createHands({ window, signal } = {}, { find = findWindow, open = 
 
     async function goal({ frame, n, box, text }) {
         if (typeof text === 'string') return { text };
-        if (n === undefined && !isBox(box)) throw new Error('目标须为编号, 文字或画面内的框');
+        if (n === undefined && !isBox(box)) throw new Error(t('hands.badTarget'));
         const past = frames.get(frame);
         if (!past) return null;
         if (n === undefined) return { past, box: clip(toPixels(box, past), past), text: '' };
@@ -143,7 +144,7 @@ async function createHands({ window, signal } = {}, { find = findWindow, open = 
     // 区域内的动画也算变化, 所以区域应尽量贴近目标.
     async function changed(region, since, { signal: given } = {}) {
         const past = frames.get(since);
-        if (!past) throw fail('FRAME_GONE', '用来比较的画面已经过期');
+        if (!past) throw fail('FRAME_GONE', t('hands.oldFrame'));
         const now = await capture(active(given));
         if (past.width !== now.width || past.height !== now.height) return true;
         const area = clip(toPixels(region, now), now);
@@ -153,7 +154,7 @@ async function createHands({ window, signal } = {}, { find = findWindow, open = 
 
     async function perform(action, { signal: given } = {}) {
         const late = aim && holds(aim.box, action?.at) && performance.now() + engine.pressMs > aim.until;
-        if (late) throw fail('NOT_SENT', '目标正在移动, 刚才的位置已经过时');
+        if (late) throw fail('NOT_SENT', t('hands.moving'));
         return input.perform(action, { signal: active(given), client: latest.client });
     }
 
@@ -167,7 +168,7 @@ async function createHands({ window, signal } = {}, { find = findWindow, open = 
 
     async function close() {
         if (lifetime.signal.aborted) return;
-        lifetime.abort(new Error('已经断开窗口'));
+        lifetime.abort(new Error(t('hands.closed')));
         await input.release();
         await engine.close();
         frames.clear();
@@ -175,7 +176,7 @@ async function createHands({ window, signal } = {}, { find = findWindow, open = 
 
     try {
         for (let left = 3; isBlank(await capture(active(signal))); left--) {
-            if (!left) throw fail('NO_PICTURE', '截到的画面是空白的. 这个窗口可能不允许截图, 或者还在加载');
+            if (!left) throw fail('NO_PICTURE', t('hands.empty'));
             await wait(300, undefined, { signal });
         }
     } catch (error) {

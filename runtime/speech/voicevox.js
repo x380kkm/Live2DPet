@@ -1,5 +1,7 @@
 'use strict';
 
+const { t } = require('../../i18n');
+
 const ENGINE = 'http://127.0.0.1:50021';
 // How a mood changes the voice: a factor for the speed, an offset for the pitch and a factor for the melody.
 // Most characters only have one style, which sounds flat when somebody talks for a long time. A line without
@@ -19,21 +21,21 @@ async function request(path, signal, init = {}, limit = 1024 * 1024) {
         response = await fetch(`${ENGINE}/${path}`, { ...init, signal, redirect: 'error' });
     } catch {
         signal.throwIfAborted();
-        throw new Error('无法连接本机 VOICEVOX Engine, 请检查 127.0.0.1:50021');
+        throw new Error(t('voice.engineOff'));
     }
     if (!response.ok || !response.body) {
         await response.body?.cancel();
-        throw new Error(`VOICEVOX 请求失败 (HTTP ${response.status})`);
+        throw new Error(t('voice.engineFailed', response.status));
     }
     if (Number(response.headers.get('content-length')) > limit) {
         await response.body.cancel();
-        throw new Error('VOICEVOX 响应过大');
+        throw new Error(t('voice.engineLong'));
     }
     const chunks = [];
     let size = 0;
     for await (const chunk of response.body) {
         size += chunk.length;
-        if (size > limit) throw new Error('VOICEVOX 响应过大');
+        if (size > limit) throw new Error(t('voice.engineLong'));
         chunks.push(chunk);
     }
     return Buffer.concat(chunks);
@@ -44,7 +46,7 @@ async function requestJson(path, signal, init) {
     try {
         return JSON.parse(data);
     } catch {
-        throw new Error('VOICEVOX 返回了无效的 JSON');
+        throw new Error(t('voice.engineJson'));
     }
 }
 
@@ -58,7 +60,7 @@ async function listVoices(signal) {
 // What the engine is going to say and how. `duration` tells how long that takes.
 async function prepare(text, voice, rate, signal, emotion) {
     const speaker = voice || '3';
-    if (!/^\d{1,10}$/u.test(speaker)) throw new TypeError('VOICEVOX 声音须为数字样式 ID');
+    if (!/^\d{1,10}$/u.test(speaker)) throw new TypeError(t('voice.badStyle'));
     const audio = await requestJson(`audio_query?${new URLSearchParams({ speaker, text })}`, signal, { method: 'POST' });
     if (!Object.hasOwn(moods, emotion ?? '')) return { speaker, audio: { ...audio, speedScale: rate } };
     const { speed, pitch, melody } = moods[emotion];

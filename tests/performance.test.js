@@ -83,6 +83,16 @@ test('a line that can be heard is finished unless the user gets an answer', asyn
     assert.deepEqual(director.waiting, []);
 });
 
+test('the time that a line still needs is right for English as well, where a letter is short', async t => {
+    const { director, perform } = setup(t, { speak: async text => recording(text, 6) });
+    perform('say', '先看看');
+    await flush();
+    // The English voice of Windows takes 4.4 seconds for this.
+    perform('say', 'Two mines pay for themselves in two minutes, a bigger store takes ten.');
+    const ms = director.remaining() - 6000;
+    assert(ms > 4000 && ms < 5400, String(ms));
+});
+
 test('a talk keeps its order and its pauses while a result slips in between', async t => {
     const { director, lines, finish, last, spoken, perform } = setup(t, { speak: async text => { spoken.push(text); return recording(text, 2); } });
     const talk = (name, texts) => texts.forEach(([text, pause], index) => director.perform({ id: `${name}-${index}`, kind: 'say', cue: { text }, talk: name, pause }));

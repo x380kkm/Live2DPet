@@ -43,6 +43,7 @@ const hands = await createHands({ window: { pid, title }, signal });
 - 网页的手直接读取页面上看得见的文字, 不认字. 同一行里的名称, 数字和单位合成一段, 可以点的按钮单独成段. 用画布绘制的游戏没有这些文字, 不适用.
 - 网页的画面是截下整个窗口再裁出要看的一处, 所以 AI 看得再频繁, 正在录像或直播的浏览器窗口也不会跳动. 窗口没有显示出来或网络很慢时整窗要好几秒, 才改成让浏览器只截一处, 那样窗口里的网页会短暂缩小.
 - 与浏览器的连接断开后一直自动重连同一个页面. 期间看不到画面, `note` 说明已经断了多久. 只有浏览器答复没有这个页面时才算窗口关闭.
+- 出错时抛出带 `code` 的错误, `code` 是大写字母和下划线. `message` 会交给用户和 AI, 用 `i18n` 里的 `t()` 取文字, 不带路径.
 - 默认使用不移动系统鼠标, 不激活窗口的输入方式. 目标窗口不支持时报错说明, 不自动换成会抢鼠标的方式.
 - 最近的画面至少保留 8 张, 更早的 `frame` 返回 `missing`.
 
@@ -133,12 +134,16 @@ AI 用来记账和定计划的表格, 让思考过程看得见. 不需要授权,
 连着说几句时用 `lines` 代替 `text`, 最多 8 句, 例如一个段子或一段解说. 每句有自己的 `text`, `speech`, `emotion`, `motion`, 以及说之前停几秒的 `pause`, 默认 0.3.
 
 - 角色名和人设写在 `say` 的工具说明里, 由用户在 [角色设置](avatar.md) 中决定. 修改后重新连接的客户端才会看到.
-- 配音不是中文时 (目前是 VOICEVOX 的日语), 说明会要求每句同时写 `text` 和 `speech`. 没写 `speech` 的台词只有字幕, 返回的 `note` 会提醒.
+- 配音和字幕语言不同时 (VOICEVOX 只说日语, 而界面是中文或英文), 说明会要求每句同时写 `text` 和 `speech`. 没写 `speech` 的台词只有字幕, 返回的 `note` 会提醒.
 - 各工具的返回带有 `speaking`, 是角色还要说几秒. AI 据此安排下一句. 不到 2 秒时省略, 录实况时总是带上.
+
+### 语言
+
+工具说明, 规则, 提示和报错都用设置里的 `uiLanguage` (`zh`, `en`, `ja`). 中途更换时, 下一次 `look` 带上新语言的规则, `language` 说明台词该用哪种语言. 工具说明由客户端保存, 重新连接后才会变.
 
 ### 默认游玩规则
 
-[rules.md](../runtime/play/rules.md) 是交给 AI 的一套通用玩法, 不针对某一款游戏: 学会新游戏, 每一轮怎么做, 怎么省 token, 怎么说话. `# 录实况` 以下的部分只在授权带 `live` 时给出.
+[rules.md](../runtime/play/rules.md), [rules.en.md](../runtime/play/rules.en.md) 和 [rules.ja.md](../runtime/play/rules.ja.md) 是交给 AI 的一套通用玩法, 不针对某一款游戏: 学会新游戏, 每一轮怎么做, 怎么省 token, 怎么说话. `# 录实况`, `# Recording a show` 或 `# 実況を録る` 以下的部分只在授权带 `live` 时给出.
 
 - 用户选定窗口后, AI 第一次 `look` 立即返回, 带 `rules`. 每次授权和每个新连接的客户端各给一次, 不重复占用上下文.
 - 用户可以关掉, 也可以改用自己的 `rules.md`, 命令见 [命令行](cli.md#玩游戏). 选择存放在 `preferences.json`. 最多交出 8000 字.
@@ -183,7 +188,7 @@ AI 用来记账和定计划的表格, 让思考过程看得见. 不需要授权,
 | `ai(state)` | AI 状态变化 |
 | `stop()` | 100 ms 内静音并清空队列 |
 | `board(table)` | 显示中的表有变化. `table` 为 `null` 时收起 |
-| `program(view)` | 脚本开始, 有新日志或结束. `view` 有 `id`, `name`, `code`, `args`, `state`, `log`, `error`, `value`, `live` 表示有观众在看. 桌面程序只在录实况时用浮窗显示代码和输出 |
+| `program(view)` | 脚本开始, 有新日志或结束. `view` 有 `id`, `name`, `code`, `args`, `state`, `log`, `error`, `value`, `line` 是出错的那一行, `live` 表示有观众在看. 桌面程序只在录实况时用浮窗显示代码和输出 |
 | `input(state)` | 手上的动作有变化. `move` 是最近用的一组方向键 (`wasd` 或 `arrows`), `keys` 是这个游戏用过的其他键, `down` 是正在按的键和 `click`, `drag`, `scroll`, `type`. 收回窗口时为 `null` |
 
 `cue` 为 `{ text, speech?, emotion?, motion? }`.

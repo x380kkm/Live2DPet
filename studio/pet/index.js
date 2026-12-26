@@ -4,6 +4,7 @@ const { Menu, screen } = require('electron');
 const { sizes, petBounds, resizedBounds, overlaps, lookDirection } = require('./layout');
 const { createBubbles } = require('./bubbles');
 const { floatingWindow, moveAside } = require('./window');
+const { t } = require('../../i18n');
 
 // A target must stay visible until its action has been checked.
 const TARGET_MS = 4000;
@@ -79,7 +80,7 @@ function createPet({ getSettings, showSettings, onInteract = () => {}, onVisibil
     function applySettings(next) {
         const previous = settings;
         settings = {
-            modelUrl: next.modelUrl ?? null, modelName: next.modelName, modelRevision: next.modelRevision,
+            uiLanguage: next.uiLanguage, modelUrl: next.modelUrl ?? null, modelName: next.modelName, modelRevision: next.modelRevision,
             captions: next.captions !== false, inputs: next.inputs === true, background: next.background || 'transparent',
             followCursor: next.followCursor !== false, petSize: sizes.includes(next.petSize) ? next.petSize : 300
         };
@@ -146,17 +147,17 @@ function createPet({ getSettings, showSettings, onInteract = () => {}, onVisibil
     function showMenu() {
         if (!show || !ready) return;
         Menu.buildFromTemplate([
-            { label: '打开设置', click: showSettings },
-            { label: '桌宠大小', submenu: sizes.map(size => ({
+            { label: t('pet.settings'), click: showSettings },
+            { label: t('pet.sizes'), submenu: sizes.map(size => ({
                 label: `${size} × ${size}`, type: 'radio', checked: size === settings.petSize,
                 click: () => changeSize(size)
             })) },
-            { label: '移回主屏右下角', click: () => {
+            { label: t('pet.corner'), click: () => {
                 stayHere();
                 if (ready) pet.win.setBounds(petBounds(screen.getPrimaryDisplay().workArea, settings.petSize));
             } },
             { type: 'separator' },
-            { label: '隐藏桌宠', click: hide }
+            { label: t('pet.hide'), click: hide }
         ]).popup({ window: pet.win });
     }
 
@@ -212,7 +213,7 @@ function createPet({ getSettings, showSettings, onInteract = () => {}, onVisibil
         if (visible()) return pet.opening;
         applySettings(getSettings());
         const area = savedBounds ? areaFor(savedBounds) : screen.getPrimaryDisplay().workArea;
-        const view = floatingWindow('pet.html', 'AliceVTB · 桌宠', petBounds(area, settings.petSize, savedBounds));
+        const view = floatingWindow('pet.html', `AliceVTB · ${t('pet.title')}`, petBounds(area, settings.petSize, savedBounds));
         pet = view;
         view.receive('pointer', handlePointer);
         view.receive('resize', direction => {

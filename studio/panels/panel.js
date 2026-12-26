@@ -2,6 +2,7 @@
 
 (() => {
     const api = window.panelHost;
+    const { t, setLanguage } = window.aliceText;
     const $ = id => document.getElementById(id);
     const host = $('surface').attachShadow({ mode: 'open' });
     const defaults = new CSSStyleSheet();
@@ -41,8 +42,10 @@
         mint: ['#f7fffc', '#183e39', '#587d75', '#137763', '#daf3e9', '#185d4f'],
         rose: ['#fff9fb', '#512a3f', '#886379', '#b03e70', '#f9e4ef', '#98315f']
     };
-    const fonts = { system: '"Segoe UI Variable","Microsoft YaHei UI",sans-serif', serif: 'Georgia,"SimSun",serif',
-        mono: 'Consolas,"Microsoft YaHei UI",monospace' };
+    // Chinese and Japanese draw the same characters differently.
+    const fontsFor = ([sans, serif]) => ({ system: `"Segoe UI Variable",${sans},sans-serif`, serif: `Georgia,${serif},serif`,
+        mono: `Consolas,${sans},monospace` });
+    const fonts = { zh: fontsFor(['"Microsoft YaHei UI"', '"SimSun"']), ja: fontsFor(['"Yu Gothic UI"', '"Yu Mincho"']) };
     let revision, current, collapsed = false;
     function measure() {
         if (revision) api.measure(revision, Math.ceil($('panel').getBoundingClientRect().height) + 20);
@@ -57,7 +60,8 @@
     $('dismiss').addEventListener('click', () => api.dismiss(revision));
     const observer = new ResizeObserver(measure);
     observer.observe($('panel'));
-    api.listen((panel, maxHeight) => {
+    api.listen((panel, maxHeight, language) => {
+        setLanguage(language);
         const { theme } = panel;
         if (current?.kind !== panel.kind) collapsed = false;
         current = panel;
@@ -67,14 +71,14 @@
         ['background', 'color', 'muted', 'accent', 'button', 'buttonText'].forEach((key, i) => {
             style.setProperty(`--${key}`, theme[key] || colors[i]);
         });
-        style.setProperty('--font', fonts[theme.font || 'system']);
+        style.setProperty('--font', (fonts[language] ?? fonts.zh)[theme.font || 'system']);
         style.setProperty('--radius', `${theme.radius ?? 17}px`);
         style.setProperty('--padding', `${theme.padding ?? 17}px`);
         style.setProperty('--size', `${theme.fontSize ?? 14}px`);
         style.setProperty('--gap', `${theme.gap ?? 11}px`);
         style.setProperty('--columns', String(theme.columns ?? (panel.buttons.length >= 3 ? 2 : 1)));
         style.setProperty('--max-height', `${Math.max(72, maxHeight - 58)}px`);
-        $('kind').textContent = `AliceVTB  ·  ${{ choice: '请选择', menu: '快捷菜单', card: '提示' }[panel.kind]}`;
+        $('kind').textContent = `AliceVTB  ·  ${t(`panel.${panel.kind}`)}`;
         const scroll = $('viewport').scrollTop;
         host.adoptedStyleSheets = [defaults, window.panelContent.safeSheet(panel.css)];
         host.replaceChildren(window.panelContent.renderContent(panel, api.click));

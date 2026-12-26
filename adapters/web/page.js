@@ -4,6 +4,7 @@ const { setTimeout: wait } = require('node:timers/promises');
 const { fail } = require('../maa/engine');
 const reader = require('./reader');
 const { createCamera } = require('./camera');
+const { t } = require('../../i18n');
 
 const CALL_LIMIT_MS = 15_000;
 // 读取失败可以重试, 不必像输入那样久等.
@@ -22,9 +23,9 @@ async function listPages(endpoint) {
 function openSocket(url) {
     const socket = new WebSocket(url);
     return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => { socket.close(); reject(new Error('连接浏览器页面超时')); }, 10_000);
+        const timer = setTimeout(() => { socket.close(); reject(new Error(t('web.slowConnect'))); }, 10_000);
         socket.addEventListener('open', () => { clearTimeout(timer); resolve(socket); }, { once: true });
-        socket.addEventListener('error', () => { clearTimeout(timer); reject(new Error('无法连接浏览器页面')); }, { once: true });
+        socket.addEventListener('error', () => { clearTimeout(timer); reject(new Error(t('web.noConnect'))); }, { once: true });
     });
 }
 
@@ -33,13 +34,13 @@ function openSocket(url) {
  * 连接断开时一直重连同一个页面. 读取会稍等并重试, 输入直接失败, 绝不补发.
  */
 async function connectPage(endpoint, target) {
-    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(endpoint)) throw fail('BAD_ENDPOINT', '浏览器地址须为本机端口');
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(endpoint)) throw fail('BAD_ENDPOINT', t('web.local'));
     const pending = new Map();
     let notices = [];
     let reply;
     let dragged;
     let count = 0, socket, world, linking, closed = false, gone = false, reconnects = -1, lostAt = performance.now();
-    const offline = () => fail('NO_PICTURE', `连不上浏览器已经 ${Math.round((performance.now() - lostAt) / 1000)} 秒, 正在自动重连, 连上后接着用同一个页面`);
+    const offline = () => fail('NO_PICTURE', t('web.offline', Math.round((performance.now() - lostAt) / 1000)));
 
     function drop(reason) {
         for (const { reject, timer } of pending.values()) {
@@ -50,13 +51,13 @@ async function connectPage(endpoint, target) {
         pending.clear();
     }
     function send(method, params = {}, limitMs = CALL_LIMIT_MS) {
-        if (gone || closed) return Promise.reject(fail('WINDOW_GONE', '浏览器页面已经关闭'));
+        if (gone || closed) return Promise.reject(fail('WINDOW_GONE', t('web.closed')));
         if (socket?.readyState !== WebSocket.OPEN) return Promise.reject(offline());
         return new Promise((resolve, reject) => {
             const id = ++count;
             const timer = setTimeout(() => {
                 pending.delete(id);
-                reject(fail('NO_PICTURE', '浏览器没有及时响应, 可能是网络不稳或电脑太忙', { delivered: true }));
+                reject(fail('NO_PICTURE', t('web.slow'), { delivered: true }));
             }, limitMs);
             pending.set(id, { resolve, reject, timer });
             socket.send(JSON.stringify({ id, method, params }));
@@ -69,8 +70,8 @@ async function connectPage(endpoint, target) {
             const { type, message } = params, said = message.replace(/\s+/gu, ' ').slice(0, 120);
             // 只有问一句话, 而且这一步写好了回答, 才会填上去.
             const text = type === 'prompt' && reply?.until > performance.now() ? reply.text : undefined;
-            const about = { alert: `网页弹出了提示框 "${said}"`, prompt: `网页弹出框问 "${said}", 已自动取消. 要回答就在这一步写 answer` }[type] ?? `网页弹出了确认框 "${said}", 已自动取消`;
-            notices = [...notices, text === undefined ? about : `网页弹出框问 "${said}", 已填 "${text}"`].slice(-3);
+            const about = { alert: 'web.alert', prompt: 'web.prompt' }[type] ?? 'web.confirm';
+            notices = [...notices, text === undefined ? t(about, said) : t('web.answered', said, text)].slice(-3);
             if (text !== undefined) reply = undefined;
             send('Page.handleJavaScriptDialog', text === undefined ? { accept: false } : { accept: true, promptText: text }).catch(() => {});
         }
@@ -86,7 +87,7 @@ async function connectPage(endpoint, target) {
     async function open() {
         const pages = await listPages(endpoint);
         const page = target ? pages.find(item => item.id === target) : pages[0];
-        if (!page) throw fail('WINDOW_GONE', '浏览器中没有打开的页面');
+        if (!page) throw fail('WINDOW_GONE', t('web.noPage'));
         const url = new URL(page.webSocketDebuggerUrl);
         url.host = new URL(endpoint).host;
         const next = await openSocket(url);
@@ -98,7 +99,7 @@ async function connectPage(endpoint, target) {
         next.addEventListener('close', () => {
             if (socket !== next) return;
             lostAt = performance.now();
-            drop('与浏览器的连接断了');
+            drop(t('web.dropped'));
             void link();
         });
         void send('Input.setInterceptDrags', { enabled: true }).catch(() => {});
@@ -169,7 +170,7 @@ async function connectPage(endpoint, target) {
         answering(text) { reply = { text, until: performance.now() + ANSWER_LIMIT_MS }; },
         dragging: () => dragged,
         dropped() { dragged = undefined; },
-        close() { closed = true; socket?.close(); drop('连接已关闭'); },
+        close() { closed = true; socket?.close(); drop(t('web.disconnected')); },
         size,
         title: () => patiently(() => evaluate('document.title')),
         address: () => patiently(() => evaluate('location.host + location.pathname')),

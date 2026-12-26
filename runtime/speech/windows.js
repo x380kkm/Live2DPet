@@ -3,6 +3,7 @@
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { t } = require('../../i18n');
 
 const MAX_REPLY = 17 * 1024 * 1024;
 // Starting the helper takes about a second, and an AI client often pauses this long between turns.
@@ -11,7 +12,7 @@ let idle;
 let working = 0;
 
 function startHost() {
-    if (process.platform !== 'win32') throw new Error('系统语音需要 Windows, 其他系统可使用本机 VOICEVOX');
+    if (process.platform !== 'win32') throw new Error(t('voice.windowsOnly'));
     const modern = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'PowerShell', '7');
     const legacy = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const useModern = ['pwsh.exe', 'System.Speech.dll'].every(file => fs.existsSync(path.join(modern, file)));
@@ -82,10 +83,10 @@ function request(message, signal) {
             }
         }
         function abort() { finish(signal.reason); }
-        function hostFailure() { finish(new Error('无法启动 Windows 系统语音, 请检查 PowerShell 与 System.Speech')); }
+        function hostFailure() { finish(new Error(t('voice.hostFailed'))); }
         function receive(chunk) {
             reply += chunk;
-            if (reply.length > MAX_REPLY) return finish(new Error('系统语音响应过大'));
+            if (reply.length > MAX_REPLY) return finish(new Error(t('voice.hostLong')));
             if (!reply.endsWith('\n')) return;
             let data;
             try {
@@ -93,8 +94,8 @@ function request(message, signal) {
             } catch {
                 return hostFailure();
             }
-            if (data.error === 'voice') return finish(new Error('未找到所选系统声音, 请检查已安装的语音包'));
-            if (data.error) return finish(new Error('系统语音合成失败'));
+            if (data.error === 'voice') return finish(new Error(t('voice.notInstalled')));
+            if (data.error) return finish(new Error(t('voice.failed')));
             finish(null, data);
         }
         signal.addEventListener('abort', abort, { once: true });
@@ -125,7 +126,7 @@ function trimSilence(wav) {
 }
 
 async function synthesize(text, voice, rate, signal) {
-    const data = await request({ op: 'speak', text, voice, rate }, signal);
+    const data = await request({ op: 'speak', text, voice, rate, lang: t('lang.tag') }, signal);
     return trimSilence(Buffer.from(data.wav, 'base64'));
 }
 

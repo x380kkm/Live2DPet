@@ -3,17 +3,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { t } = require('../../i18n');
 
 const messages = {
-    unavailable: '无法启动 Windows 离线语音识别, 可改用文字输入',
-    language: '缺少所选语言的 Windows 离线识别器, 可改用文字输入',
-    wave: '无法识别该 WAV 文件',
-    device: '麦克风不可用, 请检查 Windows 输入设备和麦克风权限',
-    recognition: '语音识别意外中断, 可重试或改用文字输入'
+    unavailable: 'mic.unavailable', language: 'mic.noRecognizer', wave: 'mic.badWave', device: 'mic.device', recognition: 'mic.broken'
 };
 
 function openEngine(request, { ready, result, end }) {
-    if (process.platform !== 'win32') throw new Error(messages.unavailable);
+    if (process.platform !== 'win32') throw new Error(t(messages.unavailable));
     const modern = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'PowerShell', '7');
     const legacy = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const hasModern = ['pwsh.exe', 'System.Speech.dll'].every(file => fs.existsSync(path.join(modern, file)));
@@ -27,7 +24,7 @@ function openEngine(request, { ready, result, end }) {
     let closed = false;
     let started = false;
     let pending = '';
-    let timer = setTimeout(() => finish('离线识别器启动超时, 可改用文字输入'), 12_000);
+    let timer = setTimeout(() => finish('mic.slowStart'), 12_000);
     function stop() {
         closed = true;
         clearTimeout(timer);
@@ -36,7 +33,7 @@ function openEngine(request, { ready, result, end }) {
     function finish(message) {
         if (closed) return;
         stop();
-        end(message ? new Error(message) : null);
+        end(message ? new Error(t(message)) : null);
     }
     function accept(packet) {
         if (packet.type === 'error') return finish(messages[packet.code] || messages.unavailable);
@@ -45,7 +42,7 @@ function openEngine(request, { ready, result, end }) {
             started = true;
             clearTimeout(timer);
             if (!request.continuous) {
-                timer = setTimeout(() => finish('未能及时识别语音, 请重试'), 25_000);
+                timer = setTimeout(() => finish('mic.slow'), 25_000);
             }
             ready();
         } else if (packet.type === 'result' && started && typeof packet.text === 'string' &&

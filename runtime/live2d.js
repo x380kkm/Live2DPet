@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { SessionError } = require('./session');
 const { writeAtomic } = require('./storage');
+const { t } = require('../i18n');
 
 // Live2D does not allow its parts inside a program that is open source and shows any model. So the user reads the terms
 // and gets them from their official places. Everything else works without them.
@@ -33,15 +34,15 @@ async function status(home) {
 }
 
 async function install(home, { accept } = {}, fetchPart = fetch) {
-    if (accept !== true) throw new SessionError('TERMS', '请先阅读 Live2D 的条款, 同意后再安装');
+    if (accept !== true) throw new SessionError('TERMS', t('live2d.terms'));
     const files = await Promise.all(Object.entries(parts).map(async ([name, { url, genuine }]) => {
         let bytes;
         try {
             const response = await fetchPart(url, { signal: AbortSignal.timeout(60_000) });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             bytes = Buffer.from(await response.arrayBuffer());
-        } catch { throw new SessionError('DOWNLOAD', `没有下载到 ${name}, 请检查网络后重试`); }
-        if (bytes.length > MAX_BYTES || !genuine(bytes)) throw new SessionError('DOWNLOAD', `${name} 的内容和预期不符, 没有安装`);
+        } catch { throw new SessionError('DOWNLOAD', t('live2d.download', name)); }
+        if (bytes.length > MAX_BYTES || !genuine(bytes)) throw new SessionError('DOWNLOAD', t('live2d.unexpected', name));
         return [name, bytes];
     }));
     await fs.mkdir(path.join(home, 'live2d'), { recursive: true, mode: 0o700 });

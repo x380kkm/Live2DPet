@@ -7,9 +7,13 @@ const vm = require('node:vm');
 // way to files, network, timers or modules. This keeps an honest program within its limits.
 const context = vm.createContext(vm.constants.DONT_CONTEXTIFY, { codeGeneration: { strings: false, wasm: false } });
 
+const { words } = workerData;
+const fill = (text, ...values) => text.replace(/\{(\d)\}/gu, (_hole, index) => values[index]);
+
 const bridge = vm.runInContext(`(() => {
     'use strict';
     const { parse, stringify } = JSON;
+    const words = ${JSON.stringify(words)}, fill = ${fill};
     const waiting = new Map();
     let outbox = [];
     let count = 0;
@@ -20,7 +24,7 @@ const bridge = vm.runInContext(`(() => {
         post(name, args, count);
     });
     const show = value => typeof value === 'string' ? value : stringify(value) ?? String(value);
-    const scales = { k: 1e3, m: 1e6, g: 1e9, t: 1e12, '万': 1e4, '亿': 1e8 };
+    const scales = { k: 1e3, m: 1e6, g: 1e9, b: 1e9, t: 1e12, '万': 1e4, '亿': 1e8, '億': 1e8, '兆': 1e12 };
     // Colours arrive as one long text. A program asks for them by place, or for everything that has one colour.
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
     const worth = new Uint8Array(128);
@@ -88,7 +92,7 @@ const bridge = vm.runInContext(`(() => {
         until: (formula, seconds = 60) => call('until', { formula: String(formula), seconds: Number(seconds) }),
         log: (...parts) => post('log', { text: parts.map(show).join(' ').slice(0, 200) }),
         number: text => {
-            const [, digits, scale] = /(-?(?:\\d[\\d,]*(?:\\.\\d+)?|(?<![\\p{L}\\d])\\.\\d+))\\s*([kmgt万亿])?/iu.exec(String(text).normalize('NFKC')) ?? [];
+            const [, digits, scale] = /(-?(?:\\d[\\d,]*(?:\\.\\d+)?|(?<![\\p{L}\\d])\\.\\d+))\\s*([kmgt万亿億兆](?![a-z])|(?<=\\d)b(?![\\p{L}\\d]))?/iu.exec(String(text).normalize('NFKC')) ?? [];
             return digits === undefined ? NaN : Number(digits.replaceAll(',', '')) * (scales[scale?.toLowerCase()] ?? 1);
         }
     };
@@ -96,29 +100,28 @@ const bridge = vm.runInContext(`(() => {
     const library = new Map();
     calls.run = async (name, input = {}) => {
         const tool = library.get(String(name));
-        if (!tool) throw new Error('还没有叫 ' + name + ' 的脚本. 现在有: ' + ([...library.keys()].join(', ') || '没有'));
+        if (!tool) throw new Error(fill(words.unknown, name, [...library.keys()].join(', ') || words.none));
         try { return await tool(parse(stringify(input))); }
         catch (error) {
-            if (error?.message?.startsWith(name + ' 里')) throw error;
-            const line = /tool\\.js:(\\d+)/.exec(error?.stack)?.[1];
-            throw new Error(name + ' 里' + (line ? '第 ' + line + ' 行' : '') + ': ' + String(error?.message ?? error).slice(0, 240));
+            if (error?.inside === name) throw error;
+            const line = /tool\\.js:(\\d+)/.exec(error?.stack)?.[1], reason = String(error?.message ?? error).slice(0, 240);
+            throw Object.assign(new Error(line ? fill(words.insideLine, name, line, reason) : fill(words.inside, name, reason)), { inside: name });
         }
     };
     for (const [name, value] of Object.entries(calls)) Object.defineProperty(globalThis, name, { value, enumerable: true });
     Object.defineProperty(globalThis, 'console', { value: { log: calls.log, warn: calls.log, error: calls.log } });
-    const where = error => /script\\.js:(\\d+)/.exec(error?.stack)?.[1];
+    const where = error => Number(/script\\.js:(\\d+)/.exec(error?.stack)?.[1]) || undefined;
     return {
         learn(name, tool) { library.set(name, tool); },
         run(program, input) {
             program(parse(input)).then(value => { over = true; post('done', value === undefined ? {} : { value: show(value).slice(0, 1000) }); }, error => {
                 over = true;
-                const line = where(error);
-                post('failed', { error: (line ? '第 ' + line + ' 行: ' : '') + String(error?.message ?? error).slice(0, 300) });
+                post('failed', { line: where(error), error: String(error?.message ?? error).slice(0, 300) });
             });
         },
         take() {
             // Nothing is under way that could ever continue the program.
-            if (!over && !outbox.length && !waiting.size) { over = true; post('failed', { error: '脚本停在一个不会完成的等待上' }); }
+            if (!over && !outbox.length && !waiting.size) { over = true; post('failed', { error: words.endless }); }
             const lines = outbox.join('\\n');
             outbox = [];
             return lines;
@@ -151,7 +154,7 @@ const compile = (code, filename) => new vm.Script(`(async args => { 'use strict'
 for (const [name, code] of Object.entries(workerData.tools)) {
     let tool;
     try { tool = compile(code, 'tool.js'); }
-    catch { tool = vm.runInContext('async () => { throw new Error("这个脚本有语法错误, 先改好它"); }', context); }
+    catch { tool = vm.runInContext(`async () => { throw new Error(${JSON.stringify(words.repair)}); }`, context); }
     bridge.learn(name, tool);
 }
 
@@ -160,6 +163,6 @@ try {
     bridge.run(program, workerData.args);
     pump();
 } catch (error) {
-    const line = /script\.js:(\d+)/.exec(error.stack)?.[1];
-    parentPort.postMessage(JSON.stringify({ name: 'failed', args: { error: `${line ? `第 ${line} 行: ` : ''}语法错误, ${String(error.message).slice(0, 200)}` } }));
+    const line = Number(/script\.js:(\d+)/.exec(error.stack)?.[1]) || undefined;
+    parentPort.postMessage(JSON.stringify({ name: 'failed', args: { line, error: fill(words.syntax, String(error.message).slice(0, 200)) } }));
 }

@@ -6,6 +6,8 @@ const { loadProfiles, readProfile } = require('../runtime/profiles');
 const { defaultHome, startService } = require('../runtime/service');
 const { GameSession } = require('../runtime/session');
 const { presetFor } = require('../runtime/modes');
+const { closest, t } = require('../i18n');
+const { systemLanguage } = require('./alice-texts.cjs');
 
 async function run() {
     const { values } = parseArgs({ options: {
@@ -41,7 +43,7 @@ async function run() {
     };
     let readline;
     const service = await startService({ home, session, presentation, tools: classic ? undefined : 'play',
-        allowMic: !!values['allow-mic'],
+        allowMic: !!values['allow-mic'], systemLanguage: () => closest(systemLanguage()),
         onQuit() { readline?.close(); void close(); },
         port: values.port === undefined ? 0 : Number(values.port) });
     let closing;
@@ -62,7 +64,7 @@ async function run() {
         });
         readline.once('SIGINT', () => { readline.close(); void close(); });
         readline.once('close', () => { void close(); });
-        console.error(play ? '输入 tell 加一句话, stop 停手, release 收回授权, quit 退出.'
+        console.error(play ? t('service.keys')
             : '输入 ask 问题, pause 暂停, resume 恢复, quit 退出.');
     }
     console.error(`AliceVTB MCP · ${service.url}\n${JSON.stringify(service.clientConfig)}`);

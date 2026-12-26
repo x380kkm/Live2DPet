@@ -254,7 +254,7 @@ test('MCP tool failures keep structured codes and never retry', async () => {
 
 test('a standalone CLI and client produce a single UTF-8 JSON per process on the correct stream', async t => {
     const dir = await tempDir(t);
-    for (const name of ['alice.cjs', 'alice-client.cjs']) {
+    for (const name of ['alice.cjs', 'alice-client.cjs', 'alice-texts.cjs']) {
         await fs.copyFile(path.join(__dirname, '..', 'bin', name), path.join(dir, name));
     }
     function runCopy(args, input) {

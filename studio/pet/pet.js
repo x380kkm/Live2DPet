@@ -3,6 +3,7 @@
 (() => {
     const $ = id => document.getElementById(id);
     const api = window.alicePet;
+    const { t, setLanguage } = window.aliceText;
     const surface = $('avatar');
     const avatar = new window.AliceAvatar(surface);
     const showKeys = window.aliceKeys($('keys'));
@@ -10,11 +11,12 @@
     // Where the character looks in each AI state. The cursor only holds its attention when there is nothing else.
     const views = { thinking: { x: 0.6, y: -1 }, offline: { x: 0, y: 0.5 }, acting: null };
     let cursor = front;
-    let selected, captions, sequence, kind, state, notice, attention, generation = 0;
+    let selected, captions, sequence, kind, state, notice, attention, hands, generation = 0;
     let pointerId;
     let lastWheel = -Infinity;
 
     async function appearance(settings) {
+        if (setLanguage(settings.uiLanguage)) showKeys(hands);
         document.body.dataset.background = settings.background;
         captions = settings.captions;
         document.body.dataset.inputs = settings.inputs;
@@ -56,7 +58,7 @@
     function acknowledge(offline) {
         clearTimeout(notice);
         const box = $('heard');
-        box.textContent = offline ? 'AI 不在线\n先替你记着' : '嗯!';
+        box.textContent = t(offline ? 'pet.away' : 'pet.heard');
         box.dataset.offline = offline;
         box.dataset.shown = 'true';
         notice = setTimeout(() => { box.dataset.shown = 'false'; }, offline ? 4200 : 1500);
@@ -80,7 +82,7 @@
         if (type === 'probe') probe(data);
         if (type === 'hop') avatar.gesture('startle');
         if (type === 'heard') acknowledge(data.offline);
-        if (type === 'input') showKeys(data);
+        if (type === 'input') { hands = data; showKeys(hands); }
         if (type === 'ai') {
             state = data.state;
             views.acting = data.game;

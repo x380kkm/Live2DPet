@@ -16,6 +16,7 @@ const { createBoard } = require('./play/board');
 const { createEditor } = require('./play/editor');
 const { createRules } = require('./play/rules');
 const { GameSession } = require('./session');
+const { t } = require('../i18n');
 
 function defaultHome() {
     return path.resolve(process.env.ALICEVTB_HOME || path.join(os.homedir(), '.alicevtb'));
@@ -28,8 +29,8 @@ function clientConfiguration(home) {
 async function installClients(home) {
     const directory = path.join(home, 'bin');
     await fs.mkdir(directory, { recursive: true, mode: 0o700 });
-    if ((await fs.lstat(directory)).isSymbolicLink()) throw new Error('本机客户端目录不能是符号链接');
-    for (const name of ['alice-mcp.cjs', 'alice-client.cjs', 'alice.cjs']) {
+    if ((await fs.lstat(directory)).isSymbolicLink()) throw new Error(t('app.symlink'));
+    for (const name of ['alice-texts.cjs', 'alice-mcp.cjs', 'alice-client.cjs', 'alice.cjs']) {
         const file = path.join(directory, name);
         const source = await fs.readFile(path.join(__dirname, '..', 'bin', name));
         const existing = await fs.readFile(file).catch(error => {
@@ -41,10 +42,10 @@ async function installClients(home) {
 
 // `tools: 'play'` replaces the 21 game tools with look, act and say. `hands` can supply another way to operate windows.
 async function startService({ home = defaultHome(), session, library, stageStatus, presentation = {},
-    listenFactory, allowMic = false, onActivity, onQuit, port, tools, hands } = {}) {
+    listenFactory, allowMic = false, onActivity, onQuit, port, tools, hands, systemLanguage } = {}) {
     if (tools !== undefined && tools !== 'play') throw new TypeError('Unknown tool set');
     if (!library) {
-        library = new Library(home);
+        library = new Library(home, systemLanguage);
         await library.initialize();
     }
     const selected = library.profiles.get(library.settings.profileId);

@@ -1,24 +1,29 @@
 import { $, call, icon, on, busy, toast, report } from './view.js';
 
 const fields = ['character', 'persona', 'petSize', 'followCursor', 'captions', 'inputs', 'background', 'provider', 'voice', 'rate', 'volume'];
+const { t, setLanguage } = window.aliceText;
 const voiceChoices = new Map();
 const avatar = new window.AliceAvatar($('preview'));
-let saved, petVisible, current, modelKey, voiceRequest = 0;
+let saved, petVisible, current, modelKey, fellBack = false, voiceRequest = 0;
 
 function petState(visible) {
     petVisible = Boolean(visible);
     const button = $('toggle-pet');
     button.setAttribute('aria-pressed', String(petVisible));
     button.querySelector('.icon').replaceWith(icon(petVisible ? 'eye-off' : 'eye'));
-    button.querySelector('span').textContent = petVisible ? '隐藏桌宠' : '显示桌宠';
+    button.querySelector('span').textContent = t(petVisible ? 'pet.hide' : 'pet.show');
+}
+
+function trialButton() {
+    const button = $('trial');
+    button.title = t(current ? 'voice.stopHint' : 'voice.playHint');
+    button.classList.toggle('playing', !!current);
+    button.replaceChildren(icon(current ? 'stop' : 'play'), t(current ? 'voice.stop' : 'voice.play'));
 }
 
 function trialState(event) {
     current = event;
-    const button = $('trial');
-    button.title = event ? '停止播报' : '应用当前设置并试播';
-    button.classList.toggle('playing', !!event);
-    button.replaceChildren(icon(event ? 'stop' : 'play'), event ? '停止' : '试播');
+    trialButton();
     avatar.cue(event?.cue || {});
     avatar.setMouth(0);
     if (!event) document.body.dataset.speaking = 'false';
@@ -33,23 +38,30 @@ function updateValues() {
     }
     $('counter').textContent = `${$('persona').value.length} / 1200`;
     const name = $('character').value.trim() || 'Alice';
-    $('trial-text').placeholder = $('provider').value === 'voicevox' ? 'こんにちは、今日もよろしくね。' :
-        `你好，我是${/^[a-z0-9]/i.test(name) ? ' ' : ''}${name}。`;
+    // Chinese keeps a space between its own characters and Latin ones.
+    const spaced = window.aliceText.language === 'zh' && /^[a-z0-9]/i.test(name) ? ` ${name}` : name;
+    $('trial-text').placeholder = $('provider').value === 'voicevox' ? 'こんにちは、今日もよろしくね。' : t('voice.hello', spaced);
+}
+
+function nameModel() {
+    const name = $('model-name');
+    name.textContent = fellBack ? t('avatar.fallback') : saved.modelUrl ? saved.modelName : t('avatar.builtin');
+    name.title = name.textContent;
 }
 
 async function preview(settings) {
     const key = JSON.stringify([settings.modelUrl, settings.modelRevision]);
     if (key === modelKey) return;
     modelKey = key;
-    const name = $('model-name');
-    name.textContent = settings.modelUrl ? settings.modelName : '内置形象';
-    name.title = name.textContent;
+    fellBack = false;
+    nameModel();
     $('default-model').disabled = !settings.modelUrl;
     const result = await avatar.load(settings.modelUrl);
     if (key !== modelKey) return;
     $('preview').dataset.model = result.type;
     if (result.error) {
-        name.textContent = '已回退到内置形象';
+        fellBack = true;
+        nameModel();
         report(result.error);
     }
 }
@@ -65,7 +77,7 @@ async function loadVoices() {
     hint.textContent = '';
     hint.title = '';
     field.disabled = true;
-    field.replaceChildren(new Option(muted ? '已静音' : '正在读取声音…', ''));
+    field.replaceChildren(new Option(t(muted ? 'voice.muted' : 'voice.loading'), ''));
     $('rate').disabled = $('volume').disabled = muted;
     updateValues();
     if (muted) return;
@@ -73,7 +85,7 @@ async function loadVoices() {
         const list = await call('voices', provider);
         if (request !== voiceRequest) return;
         const selected = voiceChoices.get(provider) || '';
-        field.replaceChildren(new Option('自动选择声音', ''));
+        field.replaceChildren(new Option(t('voice.auto'), ''));
         for (const voice of list) {
             const name = provider === 'system' ? voice.name.replace(/^Microsoft (.+) Desktop$/, '$1') : voice.name;
             const option = new Option(voice.lang ? `${name} · ${voice.lang}` : name, voice.id);
@@ -81,18 +93,19 @@ async function loadVoices() {
             field.add(option);
         }
         if (selected && !list.some(item => String(item.id) === selected)) {
-            field.add(new Option('已选声音暂不可用', selected));
+            field.add(new Option(t('voice.missing'), selected));
         }
         field.value = selected;
         field.title = field.selectedOptions[0].title || field.selectedOptions[0].textContent;
         field.disabled = false;
-        if (provider === 'voicevox') hint.textContent = '日语台词 · 请按角色要求署名';
+        if (provider === 'voicevox') hint.textContent = t('voice.credit');
+        else if (!list.some(voice => voice.lang?.startsWith(`${saved.uiLanguage}-`))) hint.textContent = t('voice.noneHere');
     } catch (error) {
         if (request !== voiceRequest) return;
-        hint.textContent = provider === 'voicevox' ? '未连接本机 VOICEVOX' : '未能读取系统语音';
+        hint.textContent = t(provider === 'voicevox' ? 'voice.noVoicevox' : 'voice.noSystem');
         hint.title = error.message;
         retry.hidden = false;
-        field.replaceChildren(new Option('暂不可用', ''));
+        field.replaceChildren(new Option(t('voice.none'), ''));
         field.title = hint.textContent;
     }
 }
@@ -121,9 +134,15 @@ function settingsChanged(patch) {
         else if (field.value !== String(next[key])) field.value = next[key];
     }
     saved = next;
-    if (syncVoice) {
-        voiceChoices.set(next.provider, next.voice);
-        void loadVoices();
+    const changed = setLanguage(next.uiLanguage);
+    $('uiLanguage').value = next.uiLanguage;
+    if (syncVoice) voiceChoices.set(next.provider, next.voice);
+    if (syncVoice || changed) void loadVoices();
+    if (changed) {
+        // What this script has written itself is renewed here, everything else in setLanguage.
+        petState(petVisible);
+        trialButton();
+        nameModel();
     }
     updateValues();
     void preview(next).catch(report);
@@ -134,7 +153,7 @@ async function save() {
     const patch = { ...input, character: input.character.trim(), persona: input.persona.trim() };
     if (!patch.character) {
         $('character').focus();
-        throw new Error('请输入角色名');
+        throw new Error(t('avatar.noName'));
     }
     const result = await call('preferences', patch);
     settingsChanged({ ...patch, ...result });
@@ -157,6 +176,10 @@ async function chooseModel(command) {
 
 function bind() {
     for (const key of ['character', 'persona', 'volume', 'rate']) on(key, updateValues, 'input');
+    on('uiLanguage', async () => {
+        try { settingsChanged(await call('preferences', { uiLanguage: $('uiLanguage').value })); }
+        finally { $('uiLanguage').value = saved.uiLanguage; }
+    }, 'change');
     on('provider', loadVoices, 'change');
     on('retry-voices', loadVoices);
     on('voice', () => {
@@ -172,7 +195,7 @@ function bind() {
     }));
     on('settings', event => {
         event.preventDefault();
-        return busy($('save-settings'), async () => { await save(); toast('设置已保存'); });
+        return busy($('save-settings'), async () => { await save(); toast(t('app.saved')); });
     }, 'submit');
     on('trial', () => busy($('trial'), async () => {
         if (current) return call('stop');
@@ -194,7 +217,7 @@ function bind() {
         }
     }, 'keydown');
     window.addEventListener('speech-play', () => { document.body.dataset.speaking = 'true'; });
-    window.addEventListener('speech-failed', () => report('当前设备无法播放声音'));
+    window.addEventListener('speech-failed', () => report(t('voice.noDevice')));
     window.addEventListener('pagehide', () => avatar.destroy());
 }
 
@@ -209,6 +232,8 @@ function receive(type, data) {
 async function start() {
     document.querySelectorAll('i[data-icon]').forEach(node => node.replaceWith(icon(node.dataset.icon)));
     document.querySelectorAll('[data-cmd]').forEach(node => on(node, () => call(node.dataset.cmd)));
+    for (const [language, texts] of Object.entries(window.I18N)) $('uiLanguage').add(new Option(texts['lang.name'], language));
+    trialButton();
     const state = await call('state');
     settingsChanged(state.settings);
     petState(state.pet);

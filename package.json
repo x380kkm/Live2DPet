@@ -1,6 +1,6 @@
 {
   "name": "alicevtb",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Local MCP server that lets an AI play games and talk through a desktop character",
   "author": "x380kkm",
@@ -55,6 +55,7 @@
       "output": "dist"
     },
     "files": [
+      "i18n/**/*",
       "runtime/**/*",
       "studio/**/*",
       "bin/**/*",

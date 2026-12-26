@@ -3,6 +3,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { parsePuppet, puppetFiles } = require('./puppet');
+const { t } = require('../i18n');
 
 const formats = {
     '.json': ['application/json', 6 * 1024 * 1024],
@@ -19,7 +20,7 @@ function references(json) {
     if (json.parts) return puppetFiles(json);
     const files = json.FileReferences;
     if (json.Version !== 3 || !files?.Moc || !Array.isArray(files.Textures) || !files.Textures.length) {
-        throw new Error('模型清单缺少 Moc 或纹理');
+        throw new Error(t('model.incomplete'));
     }
     return [
         files.Moc, ...files.Textures, files.Physics, files.Pose, files.UserData, files.DisplayInfo,
@@ -56,14 +57,14 @@ async function modelManifest(file) {
     const absolute = await fs.realpath(file);
     const basename = path.basename(absolute);
     if (!/\.(model3|pngtuber)\.json$/iu.test(basename) || /[%#?]/.test(basename) ||
-        (await fs.stat(absolute)).size > 2 * 1024 * 1024) throw new Error('请选择本机 .model3.json 或 .pngtuber.json 文件');
+        (await fs.stat(absolute)).size > 2 * 1024 * 1024) throw new Error(t('model.pick'));
     let json = JSON.parse((await fs.readFile(absolute, 'utf8')).replace(/^\uFEFF/, ''));
     const root = path.dirname(absolute);
     const allowed = new Set([basename]);
     if (isPuppet(basename)) json = parsePuppet(json);
     else await addUnlistedFiles(root, json.FileReferences ?? {});
     for (const name of references(json)) {
-        if (!isLocalName(name)) throw new Error('模型存在目录之外的引用');
+        if (!isLocalName(name)) throw new Error(t('model.outside'));
         allowed.add(path.posix.normalize(name));
     }
     return { root, file: absolute, allowed, json };

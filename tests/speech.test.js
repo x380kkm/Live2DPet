@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { listVoices, synthesize, waveDuration } = require('../runtime/speech');
 const { trimSilence } = require('../runtime/speech/windows');
 const voicevox = require('../runtime/speech/voicevox');
+const { setLanguage } = require('../i18n');
 
 function wave() {
     const wav = Buffer.alloc(48);
@@ -165,6 +166,13 @@ test('Windows synthesizes offline WAVs and recovers from cancellation', {
     const after = await synthesize(`${text}\n"$example"`, options);
     assert.ok(after.length > 1024);
     await assert.rejects(synthesize(text, { voice: 'missing-voice-id' }), /系统声音/);
+    // Whoever chose no voice hears one that speaks the language of the settings.
+    t.after(() => setLanguage('zh'));
+    for (const [language, voice, line] of [['zh', zh, '左边'], ['en', en, 'left']]) {
+        if (!voice) continue;
+        setLanguage(language);
+        assert.deepEqual(await synthesize(line), await synthesize(line, { voice: voice.id }), language);
+    }
 });
 
 test('local VOICEVOX Engine integration', { skip: process.env.ALICE_TEST_VOICEVOX !== '1' }, async () => {

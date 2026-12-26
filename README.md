@@ -1,8 +1,10 @@
 # AliceVTB
 
+**[English](README.en.md)** | **[日本語](README.ja.md)** | **中文**
+
 让你的 AI 玩游戏, 边玩边说. AliceVTB 是一个本机 MCP: 给 AI 一双能操作网页和窗口的手, 和一个会说话的桌面角色.
 
-[English](README.en.md) · [接入 MCP](docs/mcp.md) · [改代码](AGENTS.md) · [下载](https://github.com/x380kkm/Live2DPet/releases/latest)
+[接入 MCP](docs/mcp.md) · [改代码](AGENTS.md) · [下载](https://github.com/x380kkm/Live2DPet/releases/latest)
 
 ![示意图: 一段程序在练习页上停车, 角色在旁边解说](docs/images/play.png)
 
@@ -73,6 +75,7 @@ AI 想一轮要几秒到十几秒, 适合解谜, 经营, 回合制和放置. 要
 
 ## 换成你的
 
+- 语言: 在角色设置顶上选中文, English 或 日本語, 也可以运行 `node bin/alice.cjs language zh`. 给 AI 的说明和规则一起换.
 - 角色: [PNG 立绘或 Live2D](docs/avatar.md), 名字和人设在角色设置里写. Live2D 要另外装组件.
 - 声音: [Windows 自带的语音, 或 VOICEVOX](docs/speech.md). VOICEVOX 只会说日语.
 - 玩法: AI 第一次看窗口时会收到[默认游玩规则](runtime/play/rules.md). `node bin/alice.cjs rules own` 复制一份给你改, `rules off` 关掉.

@@ -4,8 +4,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const release = require('./release.json');
+const { t } = require('../../i18n');
 
-const installHelp = '文字识别模型缺失或被改过, 请重新取得 AliceVTB';
 // 模型随程序分发. 打包后框架读不了 asar 里的文件, 要用解开的那一份.
 const MODEL = path.join(__dirname, 'ocr').replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked');
 const CAPTURE_LIMIT_MS = 3000;
@@ -20,7 +20,7 @@ let library;
 function loadMaa() {
     if (library) return library;
     const maa = require('@maaxyz/maa-node');
-    if (!maa.Win32Controller) throw fail('UNSUPPORTED', '操作窗口的组件只支持 Windows');
+    if (!maa.Win32Controller) throw fail('UNSUPPORTED', t('hands.windowsOnly'));
     // 它默认把错误写到标准输出, 而那里可能正用作 MCP 通信. 画面也不留在磁盘上.
     maa.Global.stdout_level = 'Off';
     maa.Global.save_on_error = false;
@@ -30,7 +30,7 @@ function loadMaa() {
 async function checkModel(folder = MODEL, files = release.ocr.files) {
     await Promise.all(Object.entries(files).map(async ([name, digest]) => {
         const data = await fs.readFile(path.join(folder, name)).catch(() => null);
-        if (!data || createHash('sha256').update(data).digest('hex') !== digest) throw fail('NOT_INSTALLED', installHelp);
+        if (!data || createHash('sha256').update(data).digest('hex') !== digest) throw fail('NOT_INSTALLED', t('hands.noModel'));
     }));
 }
 
@@ -49,7 +49,7 @@ async function openEngine({ handle } = {}) {
     let closed = false;
     // 所有对框架的调用都从这里走, 关闭时才知道还有哪些没有结束.
     function run(start) {
-        if (closed) return Promise.reject(fail('CLOSED', '已经断开窗口'));
+        if (closed) return Promise.reject(fail('CLOSED', t('hands.closed')));
         const result = start().finally(() => busy.delete(result));
         busy.add(result);
         return result;
@@ -65,7 +65,7 @@ async function openEngine({ handle } = {}) {
     resource.inference_execution_provider = 'CPU';
     if (!await run(() => succeeded(resource.post_ocr_model(MODEL)))) {
         await close();
-        throw fail('NOT_INSTALLED', installHelp);
+        throw fail('NOT_INSTALLED', t('hands.noModel'));
     }
     tasker.resource = resource;
 
@@ -79,7 +79,7 @@ async function openEngine({ handle } = {}) {
         open.push(eyes, fingers);
         if (!await run(() => succeeded(eyes.post_connection())) || !await run(() => succeeded(fingers.post_connection()))) {
             await close();
-            throw fail('NO_PICTURE', '无法截取这个窗口的画面');
+            throw fail('NO_PICTURE', t('hands.noCapture'));
         }
         tasker.controller = eyes;
     }
@@ -88,8 +88,8 @@ async function openEngine({ handle } = {}) {
     // 目标卡住时截图会一直等. 到时先放弃, 那次截图仍在后台等它恢复.
     async function inTime(work) {
         const result = await Promise.race([work, later(CAPTURE_LIMIT_MS)]);
-        if (!alive()) throw fail('WINDOW_GONE', '目标窗口已经关闭');
-        if (result === undefined) throw fail('NO_PICTURE', '目标窗口没有响应, 暂时截不到画面');
+        if (!alive()) throw fail('WINDOW_GONE', t('hands.gone'));
+        if (result === undefined) throw fail('NO_PICTURE', t('hands.frozen'));
         return result;
     }
 
@@ -110,7 +110,7 @@ async function openEngine({ handle } = {}) {
     }
     async function onImage(type, param, image, patch, signal) {
         const found = await recognize(() => tasker.post_recognition(type, param, toArrayBuffer(image)), patch, signal);
-        if (!found) throw fail('NO_PICTURE', '画面识别失败');
+        if (!found) throw fail('NO_PICTURE', t('hands.unread'));
         return found;
     }
     const byLook = { template: ['patch'], threshold: [0.5] };
@@ -143,7 +143,7 @@ async function openEngine({ handle } = {}) {
             shooting ??= run(() => succeeded(eyes.post_screencap())).finally(() => { shooting = undefined; });
             const taken = await inTime(shooting);
             const at = performance.now();
-            if (!taken) throw fail('NO_PICTURE', '无法截取这个窗口的画面');
+            if (!taken) throw fail('NO_PICTURE', t('hands.noCapture'));
             shotMs = at - start;
             const [width, height] = eyes.resolution;
             return { png: Buffer.from(eyes.cached_image), at, client: { width, height } };

@@ -4,9 +4,10 @@
 const KEPT_MS = 120_000;
 const KEPT_SAMPLES = 60;
 const MIN_STEP_MS = 1500;
-const SCALES = { k: 1e3, m: 1e6, g: 1e9, t: 1e12, 万: 1e4, 亿: 1e8 };
+// Japanese writes 億 and 兆. English writes a billion as B, which only counts right behind the digits, because it is a grade as well.
+const SCALES = { k: 1e3, m: 1e6, g: 1e9, b: 1e9, t: 1e12, 万: 1e4, 亿: 1e8, 億: 1e8, 兆: 1e12 };
 // `.25` is a quarter, but the dot of `Lv.5` belongs to the word.
-const NUMBER = /([-+]?(?:\d[\d,]*(?:\.\d+)?|(?<![\p{L}\d])\.\d+))\s*([kmgt万亿](?![a-z]))?/giu;
+const NUMBER = /([-+]?(?:\d[\d,]*(?:\.\d+)?|(?<![\p{L}\d])\.\d+))\s*([kmgt万亿億兆](?![a-z])|(?<=\d)b(?![\p{L}\d]))?/giu;
 
 // A text with a name and a number of its own, such as the next button. `x12` and `Lv. 5` are only numbers.
 const NAMED = /^(?!\p{Script=Latin}{1,3}[.:]?\d)\p{L}/u;

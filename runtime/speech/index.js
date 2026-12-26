@@ -2,11 +2,12 @@
 
 const windows = require('./windows');
 const voicevox = require('./voicevox');
+const { t } = require('../../i18n');
 
 function engine(provider = 'system') {
     if (provider === 'system') return windows;
     if (provider === 'voicevox') return voicevox;
-    throw new TypeError('只支持 system 和 voicevox 语音引擎');
+    throw new TypeError('Unknown voice engine');
 }
 
 function deadline(signal, timeoutMs) {
@@ -33,7 +34,7 @@ function waveDuration(buffer) {
 }
 
 function checkWave(buffer) {
-    if (!waveDuration(buffer)) throw new Error('语音引擎未生成有效 WAV, 请检查所选声音是否支持台词语言');
+    if (!waveDuration(buffer)) throw new Error(t('voice.noSound'));
     return buffer;
 }
 
@@ -44,13 +45,13 @@ async function listVoices({ provider, signal } = {}) {
 // `emotion` colours the voice as far as the engine can do that.
 async function synthesize(text, { provider, voice = '', rate = 1, emotion, signal } = {}) {
     if (typeof text !== 'string' || !text.trim() || text.length > 500 || text.includes('\0')) {
-        throw new TypeError('台词须为 1 至 500 个字符的纯文本');
+        throw new TypeError(t('voice.badText'));
     }
     if (typeof voice !== 'string' || voice.length > 200 || /[\x00-\x1f]/u.test(voice)) {
-        throw new TypeError('声音 ID 无效');
+        throw new TypeError(t('voice.badVoice'));
     }
     if (!Number.isFinite(rate) || rate < 0.5 || rate > 2) {
-        throw new RangeError('语速倍率须在 0.5 至 2 之间');
+        throw new RangeError(t('voice.badRate'));
     }
     const wav = await engine(provider).synthesize(text.trim(), voice, rate, deadline(signal, 30_000), emotion);
     return checkWave(wav);

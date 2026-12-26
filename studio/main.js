@@ -9,6 +9,7 @@ const { live2dResponse } = require('../runtime/live2d');
 const { modelResponse } = require('../runtime/model-files');
 const { spokenLanguage } = require('../runtime/speech/language');
 const { cue } = require('../runtime/tools');
+const { language, t } = require('../i18n');
 const { motionNames } = require('./avatar/acting');
 const { StageDirector } = require('./director');
 const { createPet } = require('./pet');
@@ -25,13 +26,15 @@ const page = path.join(__dirname, 'index.html');
 
 function settingsWindow() {
     const win = new BrowserWindow({
-        width: 458, height: 680, minWidth: 380, minHeight: 490, title: 'AliceVTB · 角色设置', icon, show: false,
+        width: 458, height: 714, minWidth: 380, minHeight: 490, title: `AliceVTB · ${t('app.settings')}`, icon, show: false,
         frame: false, backgroundColor: '#f4f5fb', autoHideMenuBar: true,
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true,
             nodeIntegration: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required'
         }
     });
+    // The title follows the language, see below.
+    win.on('page-title-updated', event => event.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', event => event.preventDefault());
     win.webContents.on('will-attach-webview', event => event.preventDefault());
@@ -47,14 +50,14 @@ function safely(run) {
 }
 
 async function boot({ home = defaultHome(), show = true, withTray = true, openSettings = false,
-    chooseFile, listenFactory, allowMic = false, tools, hands } = {}) {
+    chooseFile, listenFactory, allowMic = false, tools, hands, systemLanguage } = {}) {
     await app.whenReady();
     Menu.setApplicationMenu(null);
     electronSession.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-    const library = new Library(home);
+    const library = new Library(home, systemLanguage);
     await library.initialize();
     const main = settingsWindow();
-    let tray, service, closed, isPlaying = false, previewSequence = 0;
+    let tray, service, closed, isPlaying = false, previewSequence = 0, spoken = language();
     const settings = () => service?.character.get() ?? publicSettings(library.settings);
     function send(type, detail) {
         if (!main.isDestroyed() && !main.webContents.isDestroyed()) main.webContents.send('studio:event', type, detail);
@@ -110,7 +113,15 @@ async function boot({ home = defaultHome(), show = true, withTray = true, openSe
         heard: safely(() => director.heard()), ai: safely(state => director.ai(state)),
         stop: safely(() => director.stop()), avoid: safely(avoid), input: safely(state => pet.send('input', state)),
         show: () => pet.open(), hide: () => pet.hide(),
-        settings(next) { send('settings', next); pet.send('settings', next); },
+        settings(next) {
+            send('settings', next);
+            pet.send('settings', next);
+            if (spoken === language()) return;
+            spoken = language();
+            main.setTitle(`AliceVTB · ${t('app.settings')}`);
+            updateTray();
+            panels.refresh();
+        },
         panels: panels.sync, inputState: () => updateTray()
     };
     try {
@@ -123,11 +134,11 @@ async function boot({ home = defaultHome(), show = true, withTray = true, openSe
     function updateTray() {
         if (!tray || tray.isDestroyed()) return;
         const listening = ['listening', 'starting'].includes(listener.state().state);
-        tray.setToolTip(`AliceVTB${listening ? ' · 正在收音' : ''}`);
+        tray.setToolTip(`AliceVTB${listening ? ` · ${t('app.listening')}` : ''}`);
         tray.setContextMenu(Menu.buildFromTemplate([
-            { label: '角色设置', click: showSettings },
-            { label: pet.visible() ? '隐藏桌宠' : '显示桌宠', click: () => pet.visible() ? pet.hide() : void pet.open() },
-            { type: 'separator' }, { label: '退出 AliceVTB', click: () => app.quit() }
+            { label: t('app.settings'), click: showSettings },
+            { label: t(pet.visible() ? 'pet.hide' : 'pet.show'), click: () => pet.visible() ? pet.hide() : void pet.open() },
+            { type: 'separator' }, { label: t('app.quit'), click: () => app.quit() }
         ]));
     }
 
@@ -144,7 +155,7 @@ async function boot({ home = defaultHome(), show = true, withTray = true, openSe
         },
         async pickModel() {
             const file = chooseFile ? await chooseFile() : (await dialog.showOpenDialog(main, {
-                title: '选择本机 Live2D 或 PNGTuber 角色', properties: ['openFile'], filters: [{ name: 'Live2D, PNGTuber', extensions: ['json'] }]
+                title: t('avatar.pickTitle'), properties: ['openFile'], filters: [{ name: 'Live2D, PNGTuber', extensions: ['json'] }]
             })).filePaths[0];
             return file ? setAvatar(file) : null;
         },
@@ -161,10 +172,10 @@ async function boot({ home = defaultHome(), show = true, withTray = true, openSe
         event.senderFrame === main.webContents.mainFrame && event.senderFrame?.url === origin;
     ipcMain.handle('studio:invoke', async (event, name, data) => {
         try {
-            if (!trusted(event) || !Object.hasOwn(commands, name)) throw new Error('无权执行此命令');
+            if (!trusted(event) || !Object.hasOwn(commands, name)) throw new Error(t('app.denied'));
             return { value: await commands[name](data) };
         } catch (error) {
-            return { error: error.name === 'ZodError' ? '请核对输入的格式、长度和必填项' : error.message.slice(0, 320) };
+            return { error: error.name === 'ZodError' ? t('app.invalid') : error.message.slice(0, 320) };
         }
     });
     ipcMain.on('studio:playback', (event, sequence, level) => {

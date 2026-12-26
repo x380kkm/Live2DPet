@@ -13,8 +13,8 @@ function Invoke-AliceSpeechRequest($request) {
     if ($request.voice) {
         $voice = $voices | Where-Object { $_.id -eq $request.voice } | Select-Object -First 1
     } else {
-        $voice = $voices | Where-Object { $_.lang -eq 'zh-CN' } | Select-Object -First 1
-        if (!$voice) { $voice = $voices | Where-Object { $_.lang -like 'zh-*' } | Select-Object -First 1 }
+        $voice = $voices | Where-Object { $_.lang -eq $request.lang } | Select-Object -First 1
+        if (!$voice) { $voice = $voices | Where-Object { $_.lang -like "$(($request.lang -split '-')[0])-*" } | Select-Object -First 1 }
         if (!$voice) { $voice = $voices[0] }
     }
     if (!$voice) { return @{ error = 'voice' } }

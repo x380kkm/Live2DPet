@@ -6,6 +6,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const sharp = require('sharp');
 const { createPlay } = require('../runtime/play');
 const { renderPicture } = require('../runtime/play/picture');
+const { explain } = require('../runtime/play/steps');
 
 const { box, problem, fakeClock, tick, fakeWindow, fakeStage, quick, listed, ready } = require('./fixtures/play');
 
@@ -534,6 +535,13 @@ test('an input that certainly was not sent is aimed again, up to three times and
         assert.equal(window.calls.filter(name => name === 'perform').length, phase === 'locate' ? 1 : 2);
         assert.equal(window.inputs.length, 0);
     }
+});
+
+test('what the hands say about a failure reaches the AI in any language, the errors of Node do not', () => {
+    for (const message of ['目标正在移动', 'The target is moving', '対象が動いている']) assert.equal(explain(problem('NOT_SENT', message)), message);
+    for (const code of ['ENOENT', 'EPERM', 'ERR_INVALID_URL', 'ABORT_ERR', 'MODULE_NOT_FOUND', 20, undefined]) assert.equal(explain(problem(code, 'It failed'), 'fallback'), 'fallback', String(code));
+    for (const message of ['cannot open C:\\folder\\x', 'cannot open /folder/x', 'Bearer abc']) assert.equal(explain(problem('NOT_SENT', message)), undefined, message);
+    assert.equal(explain(problem('UNKNOWN', 'spawn UNKNOWN', { syscall: 'spawn' })), undefined);
 });
 
 test('not_sent means that nothing went out, everything uncertain is unknown', async t => {
