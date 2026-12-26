@@ -95,20 +95,41 @@ test('actions reach the window as raw client pixels in the right order', async t
     const steps = swipe.slice(1, -1);
     assert.ok(steps.length >= 3 && steps.every(([name, , y]) => name === 'move' && y === 540));
     assert.ok(steps.every(([, x], index) => !index || x >= steps[index - 1][1]));
-    assert.deepEqual(steps.at(-1), ['move', 1536, 540, 0]);
+    assert.deepEqual(steps.at(-1), ['move', 1536, 540]);
+    // A wheel only turns in notches, and a little is still one of them.
+    assert.deepEqual(await run({ do: 'scroll', at: { x: 0.5, y: 0.25 }, by: 0.4 }), [['scroll', 960, 270, 1], ['scroll', 960, 270, 1]]);
+    assert.deepEqual(await run({ do: 'scroll', at: { x: 0.5, y: 0.25 }, by: -0.01 }), [['scroll', 960, 270, -1]]);
+    assert.deepEqual(await run({ do: 'key', key: 'shift+w' }), [['keyDown', 16], ['keyDown', 87], ['keyUp', 87], ['keyUp', 16]]);
 });
 
-test('key names cover common single keys and nothing that changes the meaning of others', () => {
-    const known = { a: 65, Z: 90, 0: 48, f1: 112, F12: 123, ' ': 32, space: 32, Esc: 27, ArrowUp: 38, delete: 46 };
+test('the view turns by how far the mouse moves, which may be further than the window is wide', async t => {
+    const { hands, screen } = await connect(t, [button('开始', 380, 240)]);
+    const run = async state => {
+        screen.sent.length = 0;
+        await hands.hold(state);
+        return structuredClone(screen.sent);
+    };
+    assert.deepEqual(await run({ by: { x: 0.25, y: 0 } }), [['move', 1440, 540]], 'it begins in the middle');
+    assert.deepEqual(await run({ by: { x: 1, y: -1 } }), [['move', 3360, -540]]);
+    assert.deepEqual(await run({ down: true }), [['down', 3360, -540, 0]], 'pressing does not turn it back');
+    assert.deepEqual(await run({ down: false }), [['up', 0]]);
+    await hands.perform({ do: 'click', at: { x: 0.5, y: 0.5 } });
+    assert.deepEqual(await run({ by: { x: 0.1, y: 0 } }), [['move', 1152, 540]], 'it goes on from the last click');
+    for (let i = 0; i < 6; i++) await hands.hold({ by: { x: 5, y: 0 } });
+    assert.deepEqual(await run({ by: { x: 5, y: 0 } }), [['move', 32767, 540]], 'a message has no room for more');
+});
+
+test('key names cover the common single keys', () => {
+    const known = { shift: 16, Control: 17, alt: 18, a: 65, Z: 90, 0: 48, f1: 112, F12: 123, ' ': 32, space: 32, Esc: 27, ArrowUp: 38, delete: 46 };
     for (const [name, code] of Object.entries(known)) assert.equal(keyCode(name), code, name);
-    for (const name of ['ctrl', 'alt', 'win', 'ctrl+c', 'f13', '', 'constructor', undefined, 5]) assert.equal(keyCode(name), undefined, String(name));
+    for (const name of ['win', 'ctrl+c', 'f13', '', 'constructor', undefined, 5]) assert.equal(keyCode(name), undefined, String(name));
 });
 
 test('what was never sent is reported as such, and what may have been sent never is', async t => {
     const { hands, screen } = await connect(t, [button('开始', 380, 240)]);
     const at = { x: 0.5, y: 0.5 };
     for (const action of [undefined, {}, { do: 'click' }, { do: 'click', at: { x: 2, y: 0 } },
-        { do: 'swipe', at }, { do: 'swipe', at, to: at, ms: -1 }, { do: 'key', key: 'ctrl+c' },
+        { do: 'swipe', at }, { do: 'swipe', at, to: at, ms: -1 }, { do: 'key', key: 'win+r' },
         { do: 'type', text: '' }, { do: 'type', text: 'a\nb' }, { do: 'type', text: 'a', replace: true }, { do: 'click', at, button: 'other' }, { do: 'scroll', at }]) {
         await assert.rejects(hands.perform(action), { code: 'NOT_SENT' }, JSON.stringify(action));
     }

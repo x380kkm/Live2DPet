@@ -99,7 +99,7 @@ function watchInputs(hands, show, clock) {
             if (state.down !== undefined && state.down !== down) {
                 down = state.down;
                 if (down) inputs.begin([BUTTONS[state.button ?? 'left']]); else inputs.end([...Object.values(BUTTONS), 'drag']);
-            } else if (down && state.at) inputs.begin(['drag']);
+            } else if (down && (state.at || state.by)) inputs.begin(['drag']);
             const sending = hands.hold(state, request);
             if (fresh.length) sending.catch(() => {
                 pressed = pressed.filter(key => !fresh.includes(key));

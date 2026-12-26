@@ -121,7 +121,7 @@ node bin/alice.cjs play 1 --minutes 30 --scripts
 
 - `open` starts an Edge or Chrome of its own, which knows nothing about the user's logins and history. For a site that needs a login, the user logs in there before handing it over. Other programs on this computer can connect to this browser as well, so important accounts do not belong there.
 - `windows` lists the windows, their numbers are in `pid`. The ones with `site` are web pages, the others are Windows programs. A web page shows up a second time as the window of its browser. Choose the one with `site`.
-- `play` takes the number and hands over one window, which is taken back when the time is up. `--watch` only allows looking, `--scripts` allows programs, `--live` means that this is a show.
+- `play` takes the number and hands over one window, which is taken back when the time is up. `--watch` only allows looking, `--scripts` allows programs, `--live` means that this is a show, `--awake` is for games that stop when another window is in front.
 
 **What the AI does**: look first.
 
@@ -235,6 +235,7 @@ The last command only returns when the user speaks. Run it in the background to 
 | `windows` lacks the window you want | It is minimized. Restore it and list again |
 | `not_sent`, and Windows refused the input | The game runs as administrator. Start AliceVTB as administrator too |
 | Clicks always end in `none` | The game only accepts a real mouse and keyboard, which does not work so far. Play its web version if there is one |
+| The game stops when another window is in front | Hand it over again with `--awake`. Not for games that lock the mouse, they could pull the user's mouse over |
 | The character makes no sound | Windows has no voice for the language. Add one in the settings of Windows. [VOICEVOX](speech.md#voicevox-日语) only speaks Japanese, so other captions need Japanese lines as well |
 | Text of a Japanese Windows program comes out wrong | The model that reads text knows Chinese, English and digits, but no kana. Play a web version, or look at pictures |
 | You use an `ALICEVTB_HOME` of your own | The client needs it too. Add `--home` and the folder to the command |

@@ -465,8 +465,9 @@ public sealed class AliceTestWindow : Form
                 break;
             case 0x0100: // WM_KEYDOWN
             case 0x0101: // WM_KEYUP
+                // 方向键和小键盘的扫描码相同, 只靠 gray 这一位区分.
                 Write(m.Msg == 0x0100 ? "keydown" : "keyup", "key", ((Keys)m.WParam.ToInt64()).ToString(),
-                    "control", focused == null ? null : focused.Id);
+                    "control", focused == null ? null : focused.Id, "scan", packed >> 16 & 0xFF, "gray", (packed & 1 << 24) != 0);
                 return;
             case 0x0102: // WM_CHAR
                 Type((char)m.WParam.ToInt64());
@@ -479,6 +480,10 @@ public sealed class AliceTestWindow : Form
                 return;
             case 0x0202: // WM_LBUTTONUP
                 Release(x, y);
+                return;
+            case 0x020A: // WM_MOUSEWHEEL
+                var spun = PointToClient(new Point(x, y));
+                Write("wheel", "x", spun.X, "y", spun.Y, "delta", (int)(short)(m.WParam.ToInt64() >> 16));
                 return;
             case 0x02E0: // WM_DPICHANGED
                 return;

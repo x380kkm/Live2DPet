@@ -39,4 +39,4 @@ function pickWindow(windows, { pid, title } = {}) {
 
 const findWindow = async (window, signal) => pickWindow(await readWindows(signal), window);
 
-module.exports = { listWindows, findWindow, pickWindow };
+module.exports = { listWindows, findWindow, pickWindow, shellPath };

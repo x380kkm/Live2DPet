@@ -145,6 +145,21 @@ async function checkTyping(hands, window) {
     report(value === '小爱 Alice 7' && shown !== null, `文本框收到 "${value}", 回车生效`);
 }
 
+// 滚轮要落在指着的地方, 键要是键盘上的那一个. 窗口没有真的被激活时也不能对它说谎.
+async function checkOthers(hands, window) {
+    const before = window.events().length;
+    await hands.perform({ do: 'scroll', at: { x: 0.25, y: 0.5 }, by: 0.4 });
+    await hands.perform({ do: 'scroll', at: { x: 0.5, y: 0.25 }, by: -0.2 });
+    for (const key of ['shift', 'up', 'delete', 'w']) await hands.perform({ do: 'key', key });
+    await wait(100);
+    const events = window.events().slice(before);
+    const wheels = events.filter(event => event.type === 'wheel').map(({ x, y, delta }) => `${x},${y},${delta}`).join(' ');
+    const keys = events.filter(event => event.type === 'keydown').map(({ key, scan, gray }) => `${key} ${scan.toString(16)}${gray ? '+' : ''}`).join(', ');
+    report(wheels === '320,360,-120 320,360,-120 640,180,120', `滚轮: ${wheels}`);
+    report(keys === 'ShiftKey 2a, Up 48+, Delete 53+, W 11', `按键: ${keys}`);
+    report(!window.events().some(event => event.type === 'activate'), '没有假装激活窗口');
+}
+
 async function checkTask(hands, window) {
     for (const text of ['领取材料', '蓝色药水', '合成']) await press(hands, text);
     const made = await appears(hands, '合成完成', 4000);
@@ -189,6 +204,7 @@ async function run() {
         await checkResponses(hands);
         await checkBack();
         await checkTyping(hands, window);
+        await checkOthers(hands, window);
         await checkTask(hands, window);
         await checkRelease(hands, window);
         const stolen = window.events().filter(event => event.foreground).length;

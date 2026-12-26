@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const release = require('./release.json');
+const { openMessages } = require('./messages');
 const { t } = require('../../i18n');
 
 // 模型随程序分发. 打包后框架读不了 asar 里的文件, 要用解开的那一份.
@@ -35,17 +36,19 @@ async function checkModel(folder = MODEL, files = release.ocr.files) {
 }
 
 /**
- * 对 MaaFramework 的薄封装. 图片都是 PNG. 画面坐标是缩放到短边 720 后的像素, 输入坐标是目标客户区的原始像素.
- * 不给 handle 时只能识别现成的图片.
+ * 看用 MaaFramework, 输入自己发. 图片都是 PNG. 画面坐标是缩放到短边 720 后的像素, 输入坐标是目标客户区的原始像素.
+ * 不给 handle 时只能识别现成的图片. awake 见 messages.js.
  */
-async function openEngine({ handle } = {}) {
+async function openEngine({ handle, awake } = {}) {
     const maa = loadMaa();
     await checkModel();
-    const { Win32Controller, Win32ScreencapMethod, Win32InputMethod } = maa;
+    const { Win32Controller, Win32ScreencapMethod } = maa;
     const resource = new maa.Resource();
     const tasker = new maa.Tasker();
     const open = [tasker, resource];
     const busy = new Set();
+    // 启动要半秒, 和载入模型同时进行.
+    const reaching = handle && openMessages(handle, { awake });
     let closed = false;
     // 所有对框架的调用都从这里走, 关闭时才知道还有哪些没有结束.
     function run(start) {
@@ -56,6 +59,7 @@ async function openEngine({ handle } = {}) {
     }
     async function close() {
         closed = true;
+        void reaching?.then(hand => hand?.close());
         // 仍被占用的对象不能销毁, 宁可留到进程结束.
         const free = await Promise.race([Promise.allSettled([...busy]).then(() => true), later(CLOSE_LIMIT_MS, false)]);
         if (free) for (const item of open.splice(0)) item.destroy();
@@ -73,18 +77,21 @@ async function openEngine({ handle } = {}) {
     if (handle) {
         // FramePool 在画面静止或窗口不可见时每张等 2 秒, 并返回变化之前的旧图, 所以不用.
         eyes = new Win32Controller(handle, Win32ScreencapMethod.PrintWindow, '0', '0');
-        // 截图和输入各用一个控制器, 截图卡住时仍然可以松手.
-        // PostMessage 被系统拦截时会报告失败. SendMessage 不会, 目标卡住时还会一直等.
-        fingers = new Win32Controller(handle, '0', Win32InputMethod.PostMessage, Win32InputMethod.PostMessage);
-        open.push(eyes, fingers);
-        if (!await run(() => succeeded(eyes.post_connection())) || !await run(() => succeeded(fingers.post_connection()))) {
+        open.push(eyes);
+        if (!await run(() => succeeded(eyes.post_connection()))) {
             await close();
             throw fail('NO_PICTURE', t('hands.noCapture'));
+        }
+        // 输入不经过框架: 它每次都假装激活窗口, 会锁鼠标的游戏因此来抢鼠标. 方向键和滚轮的位置它也发得不对.
+        fingers = await reaching;
+        if (!fingers) {
+            await close();
+            throw fail('NO_INPUT', t('hands.noInput'));
         }
         tasker.controller = eyes;
     }
 
-    const alive = () => !!fingers?.connected;
+    const alive = () => !!eyes?.connected;
     // 目标卡住时截图会一直等. 到时先放弃, 那次截图仍在后台等它恢复.
     async function inTime(work) {
         const result = await Promise.race([work, later(CAPTURE_LIMIT_MS)]);
@@ -120,7 +127,7 @@ async function openEngine({ handle } = {}) {
     let pressMs = 25;
     return {
         alive, close,
-        // 从决定按下到目标收到按下的时间. 平时是框架固定的两次等待, 电脑很忙时会长得多.
+        // 从决定按下到目标收到按下的时间. 电脑很忙时会长得多.
         get pressMs() { return pressMs; },
         read: (image, signal) => onImage('OCR', {}, image, undefined, signal),
         match: (image, patch) => onImage('TemplateMatch', byLook, image, patch),
@@ -148,18 +155,19 @@ async function openEngine({ handle } = {}) {
             const [width, height] = eyes.resolution;
             return { png: Buffer.from(eyes.cached_image), at, client: { width, height } };
         },
-        // 桌面窗口的触点编号就是鼠标键: 0 左键, 1 右键, 2 中键.
-        async down(x, y, contact = 0) {
+        // 鼠标键: 0 左键, 1 右键, 2 中键.
+        async down(x, y, button = 0) {
             const start = performance.now();
-            const done = await run(() => succeeded(fingers.post_touch_down(contact, x, y, 1)));
+            const done = await fingers.down(button, x, y);
             pressMs = Math.max(performance.now() - start, pressMs * 0.7);
             return done;
         },
-        move: (x, y, contact = 0) => run(() => succeeded(fingers.post_touch_move(contact, x, y, 1))),
-        up: (contact = 0) => run(() => succeeded(fingers.post_touch_up(contact))),
-        keyDown: code => run(() => succeeded(fingers.post_key_down(code))),
-        keyUp: code => run(() => succeeded(fingers.post_key_up(code))),
-        type: text => run(() => succeeded(fingers.post_input_text(text)))
+        move: (x, y) => fingers.move(x, y),
+        up: (button = 0) => fingers.up(button),
+        scroll: (x, y, notches) => fingers.scroll(x, y, notches),
+        keyDown: code => fingers.keyDown(code),
+        keyUp: code => fingers.keyUp(code),
+        type: char => fingers.type(char)
     };
 }
 

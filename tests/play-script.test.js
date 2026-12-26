@@ -150,6 +150,8 @@ test('a program reaches nothing but its few calls, and its mistakes are explaine
     assert.match((await run('await act({ do: "click" })')).error, /步骤写错了/);
     assert.match((await run('await act({ do: "click", target: { n: 1 } })')).error, /先 await look/);
     assert.match((await run('await new Promise(() => {})')).error, /不会完成/);
+    // Nobody waited for the call that failed.
+    assert.match((await run('act({ do: "click" });\nawait sleep(5000)')).error, /步骤写错了/);
     assert.equal((await run('return [number("木材 1.2K/5K"), number("１,２３４.５"), number("3万"), number("没有"), number("$ .25"), number("Lv.5")].join()')).value, '1200,1234.5,30000,NaN,0.25,5');
     assert.equal((await run('return [number("5 gold"), number("1.5B"), number("3億"), number("3 B级")].join()')).value, '5,1500000000,300000000,3');
     assert.equal(window.inputs.length, 0);

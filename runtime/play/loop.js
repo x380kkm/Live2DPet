@@ -52,7 +52,9 @@ const grantInput = z.strictObject({
     // Lets the AI run small programs of its own on this window.
     scripts: z.boolean().default(false),
     // A show for an audience. The AI is told in time when the character is about to fall silent.
-    live: z.boolean().default(false)
+    live: z.boolean().default(false),
+    // Tells the game that it is in front, for the ones that stop as soon as they are not.
+    awake: z.boolean().default(false)
 });
 const listenInput = z.strictObject({ seconds: z.number().min(0).max(110).default(110) });
 
@@ -206,7 +208,7 @@ class PlayLoop {
     }
 
     async grant(input, signal) {
-        const { pid, title, minutes, watch, scripts, live } = grantInput.parse(input);
+        const { pid, title, minutes, watch, scripts, live, awake } = grantInput.parse(input);
         this.stopOpening();
         const opening = this.opening = new AbortController();
         const combined = join(opening.signal, signal);
@@ -219,7 +221,7 @@ class PlayLoop {
             await Promise.all([this.tables.open(folder), this.toolbox.open(folder)]);
             proceed();
             let hands;
-            try { hands = await this.hands.createHands({ window: { pid, title: window.title }, signal: combined }); }
+            try { hands = await this.hands.createHands({ window: { pid, title: window.title }, signal: combined, awake }); }
             catch (error) {
                 proceed();
                 unavailable(error, 'play.unusable');

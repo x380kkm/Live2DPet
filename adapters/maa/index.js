@@ -50,11 +50,11 @@ function readable(found) {
         .map(item => ({ ...item, text: item.text.trim() })));
 }
 
-async function createHands({ window, signal } = {}, { find = findWindow, open = openEngine } = {}) {
+async function createHands({ window, signal, awake } = {}, { find = findWindow, open = openEngine } = {}) {
     signal?.throwIfAborted();
     const { handle } = await find(window, signal);
     signal?.throwIfAborted();
-    const engine = await open({ handle });
+    const engine = await open({ handle, awake });
     const input = createInput(engine);
     const lifetime = new AbortController();
     const frames = new Map();

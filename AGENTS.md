@@ -31,7 +31,7 @@ runtime/transport/    本机 HTTP 和两份凭据. /mcp 给 AI, /control 给用�
 runtime/play/         主循环和五个工具
 studio/               Electron: 桌宠, 气泡, 浮窗, 台词的先后
 adapters/web/         网页的手, 走浏览器调试协议
-adapters/maa/         Windows 窗口的手, 用 MaaFramework 截图, 识别文字和点击
+adapters/maa/         Windows 窗口的手, 用 MaaFramework 截图和识别文字, 输入由 messages.js 发
 ```
 
 `runtime/play` 里面:

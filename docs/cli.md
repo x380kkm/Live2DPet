@@ -10,7 +10,7 @@
 | --- | --- |
 | 在给 AI 的浏览器里打开网页 | `alice open URL` |
 | 列出网页和窗口 | `alice windows` |
-| 把一个窗口交给 AI | `alice play PID [--minutes 30] [--title TEXT] [--scripts] [--live]` |
+| 把一个窗口交给 AI | `alice play PID [--minutes 30] [--title TEXT] [--scripts] [--live] [--awake]` |
 | 只许看, 不能操作 | `alice play PID --watch` |
 | 对 AI 说话 | `alice tell TEXT` |
 | 停手并静音, 不收回窗口 | `alice stop` |
@@ -18,7 +18,7 @@
 | 看, 关掉或更换[默认游玩规则](play-loop.md#默认游玩规则) | `alice rules`, `alice rules off`, `alice rules own`, `alice rules default` |
 
 - `--minutes` 默认 30, 最长 480. 到时, 执行 `release`, 服务重启, 或者 AI 动过手以后离开 2 分钟, 都会收回窗口.
-- `--scripts` 允许 AI 运行自己写的程序. `--live` 表示在录实况, 快冷场时提醒它接着说.
+- `--scripts` 允许 AI 运行自己写的程序. `--live` 表示在录实况, 快冷场时提醒它接着说. `--awake` 给切到别的窗口就停下的游戏用, 见 [Windows 窗口](hands.md#windows-窗口).
 - 一个进程有几个窗口时, 用 `--title` 写出标题或其中一段.
 - `stop` 之后, 用户再说一句话, AI 才能继续.
 - `tell` 返回的 `ai` 说明 AI 在不在: `listening` 在等, `acting` 在操作, `thinking` 是 2 分钟内有过调用, `offline` 是不在. 不在时这句话留到它下次调用.

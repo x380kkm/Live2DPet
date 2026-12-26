@@ -69,7 +69,7 @@ Then tell the AI: "Play this window with alicevtb."
 | Web pages | Reads texts, shapes and colours directly | Keyboard, mouse, dragging, touch, dozens of times a second | Text on a canvas can only be seen in pictures |
 | Windows programs | Captures the window and reads its text on your computer | Sends input in the background, your mouse stays free | Games that only accept a real mouse and keyboard. Japanese kana are not recognized |
 
-The shows play web pages. Windows programs have only been tested with the test window of this project so far, see [Hands](docs/hands.md).
+The shows play web pages. As for Windows programs, a 3D action game made with Godot 4 has been tried, other engines have not, see [Hands](docs/hands.md).
 
 An AI needs a few seconds up to a dozen for every thought, which suits puzzles, management, turn-based and idle games. Where speed counts, let it write programs. Do not use it for online matches or games with anti-cheat.
 

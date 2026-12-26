@@ -119,7 +119,7 @@ function fakeScreen(elements, { animated = false } = {}) {
             const area = await draw(data).extract({ left: x, top: y, width: w, height: h }).png().toBuffer();
             return { at, found: (await match(area, patch)).map(item => ({ ...item, x: item.x + x, y: item.y + y })) };
         },
-        down: put('down'), move: put('move'), up: put('up'), keyDown: put('keyDown'), keyUp: put('keyUp'), type: put('type'),
+        down: put('down'), move: put('move'), up: put('up'), scroll: put('scroll'), keyDown: put('keyDown'), keyUp: put('keyUp'), type: put('type'),
         close: async () => { screen.closed = true; }
     };
     return screen;

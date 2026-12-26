@@ -12,7 +12,7 @@ const only = (...names) => value => names.filter(name => value[name] !== undefin
 
 // What a program does many times in a second. It comes from code, so it is checked as well.
 const direct = {
-    hold: z.strictObject({ keys: z.array(z.string().max(16)).max(8).optional(), at: z.strictObject({ x: unit, y: unit }).optional(), down: z.boolean().optional(), button: z.enum(['left', 'middle', 'right']).optional() }),
+    hold: z.strictObject({ keys: z.array(z.string().max(16)).max(8).optional(), at: z.strictObject({ x: unit, y: unit }).optional(), by: z.strictObject({ x: z.number().min(-5).max(5), y: z.number().min(-5).max(5) }).optional(), down: z.boolean().optional(), button: z.enum(['left', 'middle', 'right']).optional() }),
     pixels: z.strictObject({ area: box, columns: z.number().int().min(4).max(400) }),
     shot: z.strictObject({ name: z.string().max(40), area: box.optional() })
 };

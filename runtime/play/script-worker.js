@@ -114,10 +114,11 @@ const bridge = vm.runInContext(`(() => {
     return {
         learn(name, tool) { library.set(name, tool); },
         run(program, input) {
-            program(parse(input)).then(value => { over = true; post('done', value === undefined ? {} : { value: show(value).slice(0, 1000) }); }, error => {
-                over = true;
-                post('failed', { line: where(error), error: String(error?.message ?? error).slice(0, 300) });
-            });
+            program(parse(input)).then(value => { over = true; post('done', value === undefined ? {} : { value: show(value).slice(0, 1000) }); }, this.fail);
+        },
+        fail(error) {
+            over = true;
+            post('failed', { line: where(error), error: String(error?.message ?? error).slice(0, 300) });
         },
         take() {
             // Nothing is under way that could ever continue the program.
@@ -140,6 +141,12 @@ const bridge = vm.runInContext(`(() => {
 const pump = () => setImmediate(() => {
     const lines = bridge.take();
     if (lines) parentPort.postMessage(lines);
+});
+
+// A call that the program did not wait for can fail as well, and its reason is worth knowing.
+process.on('unhandledRejection', error => {
+    bridge.fail(error);
+    pump();
 });
 
 parentPort.on('message', text => {

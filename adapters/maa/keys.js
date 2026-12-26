@@ -2,7 +2,7 @@
 
 // Windows 虚拟键码.
 const named = {
-    backspace: 8, tab: 9, enter: 13, escape: 27, space: 32, pageup: 33, pagedown: 34, end: 35, home: 36,
+    backspace: 8, tab: 9, enter: 13, shift: 16, ctrl: 17, alt: 18, escape: 27, space: 32, pageup: 33, pagedown: 34, end: 35, home: 36,
     left: 37, up: 38, right: 39, down: 40, insert: 45, delete: 46,
     ';': 186, '=': 187, ',': 188, '-': 189, '.': 190, '/': 191, '`': 192, '[': 219, '\\': 220, ']': 221, "'": 222
 };
@@ -17,7 +17,7 @@ function keyName(name) {
     return Object.hasOwn(aliases, key) ? aliases[key] : key;
 }
 
-// 组合键和修饰键不开放. 后台消息改不了系统记录的按键状态, 目标会当成没有按住.
+// 后台消息改不了系统记录的按键状态. shift, ctrl 和 alt 当成单独的键有用, 和别的键组成快捷键时目标多半认不出来.
 function keyCode(name) {
     if (typeof name !== 'string') return undefined;
     const key = keyName(name);

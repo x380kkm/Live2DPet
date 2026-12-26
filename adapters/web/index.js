@@ -183,10 +183,11 @@ function pageHands(page) {
     return {
         perform,
         // 从现在起按着这些键, 指针在这里, 按下或松开. 没有写到的保持原样. 不核对结果, 给一秒要改很多次的操作用.
-        async hold({ keys: names, at, down, button = 'left' }, { signal } = {}) {
+        async hold({ keys: names, at, by, down, button = 'left' }, { signal } = {}) {
             if (signal?.aborted) throw notSent(t('hands.stopped'));
             if (!page.alive()) throw notSent(t('web.closed'), 'window_gone');
             if (at && !isPoint(at)) throw notSent(t('hands.badAction'));
+            if (by) throw notSent(t('web.noTurn'));
             const jobs = names ? press(codesOf(names)) : [];
             if (at) {
                 pointer = at;

@@ -197,7 +197,7 @@ const I18N = {
             '只有 hit 和没写预期的 changed 会继续下一步, 其他结果都停下, 不在 results 里的步骤没有执行. v 过期时一步也不执行, 并返回 outdated.',
         'ai.script': '可选. 用一段自己写的小脚本代替重复的 act, 它在本机连续操作, 你可以同时说话或想下一步. 立即返回, 用 look 看进度, 结束时会唤醒等待中的 look. ' +
             'code 里可以用: await look() 得到 {items:[{n,text,at,off}]}; await act(步骤或步骤数组) 与 act 相同, 返回结果; await say(文字); await sleep(毫秒); await calc("SCREEN(\\"金币\\")") 算表格公式, 算不出时是 null; await until(公式, 秒) 等到条件成立; await table(表名或 table 的参数) 读写表格; log(文字); number("1.2K/5K") 得到 1200. ' +
-            '要一直按着随时修正时, 例如开车, 接东西: await shapes() 得到 {width,height,shapes:[{id,kind,x,y,w,h,angle}]}, 是没有文字的东西, x 和 y 是中心, angle 是顺时针度数, 同一个东西 id 不变; await keys("up","left") 一直按着这几个键, await keys() 全松开; await mouse({x,y,down,button}) 移动指针, 按下或松开, button 是 left, right 或 middle; const p = await pixels({x,y,w,h}, 100) 取颜色, p.at(x,y) 是 [r,g,b], p.blobs([r,g,b], 40) 是颜色相近的一块块 {x,y,w,h,n,angle}, 第三个参数给先前取的一张, 就不算那时已经有的; now() 是毫秒. 这几样不核对结果, 一秒能做几十次, 脚本结束时自动松开. ' +
+            '要一直按着随时修正时, 例如开车, 接东西: await shapes() 得到 {width,height,shapes:[{id,kind,x,y,w,h,angle}]}, 是没有文字的东西, x 和 y 是中心, angle 是顺时针度数, 同一个东西 id 不变; await keys("up","left") 一直按着这几个键, await keys() 全松开; await mouse({x,y,down,button}) 移动指针, 按下或松开, button 是 left, right 或 middle; Windows 窗口里的 3D 游戏用 await mouse({by:{x:0.2,y:0}}) 转视角, 单位是窗口的宽和高; const p = await pixels({x,y,w,h}, 100) 取颜色, p.at(x,y) 是 [r,g,b], p.blobs([r,g,b], 40) 是颜色相近的一块块 {x,y,w,h,n,angle}, 第三个参数给先前取的一张, 就不算那时已经有的; now() 是毫秒. 这几样不核对结果, 一秒能做几十次, 脚本结束时自动松开. ' +
             'await shot(名字, {x,y,w,h}) 拍下这一刻, 最多 9 张, 脚本结束时一起给你. args 是启动时传的数据. ' +
             '缺什么就自己造: 起了名字的脚本都是工具, 别的脚本用 await run(名字, 数据) 调用, 得到它 return 的东西, 小的拼成大的. 网页里上面这些都拼不出来的动作 (多点触摸, 缩放, 笔), 用 await raw("Input.dispatchTouchEvent", {...}) 直接发浏览器的输入消息, 坐标是网页像素. ' +
             '没有文件, 网络和其他接口. 用户说话, 喊停, 新的 act 或 script 都会立即结束它. 需要用户授权时允许脚本.',
@@ -339,6 +339,7 @@ const I18N = {
         // Hands
         'hands.noModel': '文字识别模型缺失或被改过, 请重新取得 AliceVTB',
         'hands.windowsOnly': '操作窗口的组件只支持 Windows',
+        'hands.noInput': '无法向这个窗口发送输入, 请检查 PowerShell',
         'hands.closed': '已经断开窗口',
         'hands.noCapture': '无法截取这个窗口的画面',
         'hands.gone': '目标窗口已经关闭',
@@ -359,6 +360,7 @@ const I18N = {
         'hands.refused': '系统拒绝了这次输入, 目标可能以管理员身份运行',
         'hands.halfway': '动作做到一半被叫停',
         'hands.stopped': '动手前已被叫停',
+        'web.noTurn': 'mouse 的 by 只能用在 Windows 窗口里, 网页里写 x 和 y',
         'web.noBrowser': '没有找到 Edge 或 Chrome',
         'web.gone': '这个网页已经关闭',
         'web.badAddress': '需要 http 或 https 开头的网址',
@@ -602,7 +604,7 @@ const I18N = {
             'Only hit, and changed without an expectation, go on to the next step. Any other result stops, and steps that are not in results were not carried out. With an old v no step runs at all, and outdated is returned.',
         'ai.script': 'Optional. A small program of your own instead of repeated act. It runs on this machine while you talk or think. Returns at once: look shows its progress, and its end wakes a waiting look. ' +
             'In code: await look() gives {items:[{n,text,at,off}]}; await act(step or steps) is the act tool; await say(text); await sleep(ms); await calc("SCREEN(\\"Gold\\")") is a table formula, null if unknown; await until(formula, seconds); await table(name or arguments of table); log(text); number("1.2K/5K") is 1200. ' +
-            'To hold keys and steer: await shapes() gives {width,height,shapes:[{id,kind,x,y,w,h,angle}]}, things without text, x and y are the centre, angle is clockwise in degrees, id stays the same; await keys("up","left") holds them, await keys() lets go; await mouse({x,y,down,button}) moves, presses, releases left, right or middle; const p = await pixels({x,y,w,h}, 100) reads colours: p.at(x,y) is [r,g,b], p.blobs([r,g,b], 40) are patches {x,y,w,h,n,angle} near that colour, an earlier picture as 3rd argument leaves out what it already had; now() is in ms. Nothing here is checked, a loop can do it dozens of times a second, and all is let go at the end. ' +
+            'To hold keys and steer: await shapes() gives {width,height,shapes:[{id,kind,x,y,w,h,angle}]}, things without text, x and y are the centre, angle is clockwise in degrees, id stays the same; await keys("up","left") holds them, await keys() lets go; await mouse({x,y,down,button}) moves, presses, releases left, right or middle; in a 3D game that is a Windows program await mouse({by:{x:0.2,y:0}}) turns the view, in widths and heights of the window; const p = await pixels({x,y,w,h}, 100) reads colours: p.at(x,y) is [r,g,b], p.blobs([r,g,b], 40) are patches {x,y,w,h,n,angle} near that colour, an earlier picture as 3rd argument leaves out what it already had; now() is in ms. Nothing here is checked, a loop can do it dozens of times a second, and all is let go at the end. ' +
             'await shot(name, {x,y,w,h}) takes a photo, at most 9, given to you at the end. args is the data from the start. ' +
             'Build what is missing: a script with a name is a tool, others call it with await run(name, data) and get what it returns. For web input that none of this can do (multi-touch, pinch, pen), await raw("Input.dispatchTouchEvent", {...}) sends the browser message itself, in page pixels. ' +
             'No files, no network. A word from the user, a stop, a new act or script ends it at once. The user must have allowed scripts.',
@@ -744,6 +746,7 @@ const I18N = {
         // Hands
         'hands.noModel': 'The model that reads text is missing or was changed. Get AliceVTB again',
         'hands.windowsOnly': 'Windows can only be operated on Microsoft Windows. Use a web page here',
+        'hands.noInput': 'Cannot send input to this window, please check PowerShell',
         'hands.closed': 'The window is no longer connected',
         'hands.noCapture': 'This window cannot be captured',
         'hands.gone': 'The window was closed',
@@ -764,6 +767,7 @@ const I18N = {
         'hands.refused': 'Windows refused the input. The game is probably running as administrator',
         'hands.halfway': 'The action was stopped halfway',
         'hands.stopped': 'It was stopped before the action',
+        'web.noTurn': 'by in mouse only works in Windows programs. Use x and y in a web page',
         'web.noBrowser': 'Neither Edge nor Chrome was found',
         'web.gone': 'This web page was closed',
         'web.badAddress': 'The address must begin with http or https',
@@ -1007,7 +1011,7 @@ const I18N = {
             '次のステップに進むのは hit と、予想を書かなかった changed だけ。ほかの結果では止まり、results にないステップは実行していない。v が古いと一つも実行せず、outdated を返す。',
         'ai.script': '任意。act の繰り返しの代わりに、自分で書いた小さなスクリプトを動かす。この PC で動き続けるので、その間に話したり考えたりできる。すぐ返る。様子は look で見る。終わると待っている look が起きる。' +
             'code で使えるもの: await look() は {items:[{n,text,at,off}]}。await act(ステップか配列) は act と同じで結果を返す。await say(文字)、await sleep(ミリ秒)。await calc("SCREEN(\\"ゴールド\\")") は表の数式で、計算できなければ null。await until(数式, 秒) は成り立つまで待つ。await table(表の名前か table の引数) は表の読み書き。log(文字) は記録。number("1.2K/5K") は 1200。' +
-            '押し続けながら細かく調整するとき (運転、物を受け止めるなど): await shapes() は {width,height,shapes:[{id,kind,x,y,w,h,angle}]}。文字のないもので、x と y は中心、angle は時計回りの角度 (度)、同じものは id が変わらない。await keys("up","left") は押し続け、await keys() は全部離す。await mouse({x,y,down,button}) はポインターを動かし、押すか離す。button は left, right, middle。const p = await pixels({x,y,w,h}, 100) で色を読むと、p.at(x,y) は [r,g,b]、p.blobs([r,g,b], 40) は近い色のかたまり {x,y,w,h,n,angle}。blobs の三つ目の引数に前の p を渡すと、そのときすでにあったものを除く。now() はミリ秒。どれも結果は確かめず、一秒に何十回も呼べる。スクリプトが終わると自動で離す。' +
+            '押し続けながら細かく調整するとき (運転、物を受け止めるなど): await shapes() は {width,height,shapes:[{id,kind,x,y,w,h,angle}]}。文字のないもので、x と y は中心、angle は時計回りの角度 (度)、同じものは id が変わらない。await keys("up","left") は押し続け、await keys() は全部離す。await mouse({x,y,down,button}) はポインターを動かし、押すか離す。button は left, right, middle。Windows のウィンドウの 3D ゲームでは await mouse({by:{x:0.2,y:0}}) で視点を回す。単位はウィンドウの幅と高さ。const p = await pixels({x,y,w,h}, 100) で色を読むと、p.at(x,y) は [r,g,b]、p.blobs([r,g,b], 40) は近い色のかたまり {x,y,w,h,n,angle}。blobs の三つ目の引数に前の p を渡すと、そのときすでにあったものを除く。now() はミリ秒。どれも結果は確かめず、一秒に何十回も呼べる。スクリプトが終わると自動で離す。' +
             'await shot(名前, {x,y,w,h}) はその瞬間を撮る。最大 9 枚で、スクリプトが終わるとまとめて返る。args は始めるときに渡したデータ。' +
             '足りないものは自分で作る。名前を付けたスクリプトは道具になり、ほかから await run(名前, データ) で呼ぶと return した値が返る。ウェブでここにない操作 (マルチタッチ、ピンチ、ペン) は await raw("Input.dispatchTouchEvent", {...}) でブラウザーの入力メッセージを直接送る。座標はページのピクセル。' +
             'ファイルやネットワークは使えない。ユーザーが話す、止める、新しい act か script が来るとすぐ終わる。ユーザーがスクリプトを許可している必要がある。',
@@ -1149,6 +1153,7 @@ const I18N = {
         // Hands
         'hands.noModel': '文字認識のモデルがないか、変更されています。AliceVTB を入手し直してください',
         'hands.windowsOnly': 'ウィンドウを操作できるのは Windows だけです。ここではウェブページを使ってください',
+        'hands.noInput': 'このウィンドウに入力を送れません。PowerShell を確認してください',
         'hands.closed': 'ウィンドウとの接続は切れている',
         'hands.noCapture': 'このウィンドウの画面を取り込めません',
         'hands.gone': 'ウィンドウは閉じられました',
@@ -1169,6 +1174,7 @@ const I18N = {
         'hands.refused': 'Windows が入力を拒否した。対象が管理者として動いているかもしれない',
         'hands.halfway': '操作の途中で止められた',
         'hands.stopped': '操作の前に止められた',
+        'web.noTurn': 'mouse の by は Windows のウィンドウでだけ使える。ウェブページでは x と y を書く',
         'web.noBrowser': 'Edge も Chrome も見つかりません',
         'web.gone': 'このウェブページは閉じられました',
         'web.badAddress': 'http か https で始まるアドレスが必要です',

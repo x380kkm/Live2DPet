@@ -15,7 +15,7 @@ const options = {
     help: { type: 'boolean', short: 'h' },
     replace: { type: 'boolean' },
     wait: { type: 'boolean' },
-    watch: { type: 'boolean' }, scripts: { type: 'boolean' }, live: { type: 'boolean' },
+    watch: { type: 'boolean' }, scripts: { type: 'boolean' }, live: { type: 'boolean' }, awake: { type: 'boolean' },
     field: { type: 'string', multiple: true }
 };
 for (const name of ['home', 'mode', 'out', 'image', 'language', 'intent', 'emotion', 'speech-text',
@@ -193,8 +193,8 @@ define('language', languages.join('|'), 1, ([uiLanguage]) => {
 });
 define('windows', '', 0, () => control('play.windows'));
 define('open', 'URL', 1, ([url]) => control('play.open', { url }));
-define('play', 'PID [--minutes N] [--title TEXT] [--watch] [--scripts] [--live]', 1, ([pid], v) => control('play.grant', {
-    pid: positive(pid, 'PID', /^\d{1,10}$/u), title: v.title, watch: v.watch, scripts: v.scripts, live: v.live,
+define('play', 'PID [--minutes N] [--title TEXT] [--watch] [--scripts] [--live] [--awake]', 1, ([pid], v) => control('play.grant', {
+    pid: positive(pid, 'PID', /^\d{1,10}$/u), title: v.title, watch: v.watch, scripts: v.scripts, live: v.live, awake: v.awake,
     minutes: v.minutes === undefined ? undefined : positive(v.minutes, '--minutes', /^\d+(?:\.\d+)?$/u)
 }));
 // Words may be left unquoted, because interrupting the AI should not fail on a missing quote.

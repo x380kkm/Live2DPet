@@ -15,8 +15,10 @@
 ## 手
 
 ```js
-const hands = await createHands({ window: { pid, title }, signal });
+const hands = await createHands({ window: { pid, title }, signal, awake });
 ```
+
+`awake` 为真表示用户加了 `--awake`. 用不上的手可以不管.
 
 坐标都是相对窗口客户区的 0 到 1 小数. 框为 `{ x, y, w, h }`, `x` 和 `y` 是左上角.
 
@@ -29,7 +31,7 @@ const hands = await createHands({ window: { pid, title }, signal });
 | `perform(action, { signal })` | `{ sent: true, on }`. `on` 是点到的东西上的文字, 看不出来时省略. 没有发出时抛出 `code: 'NOT_SENT'` 的错误, 无法判断时抛出 `code: 'UNKNOWN'` |
 | `changed(region, since, { signal })` | 与 `since` 画面相比, 该区域是否有明显变化 |
 | `notices()` (可选) | 刚发生过, AI 应该知道的事, 例如网页弹出的确认框已自动取消. 每件只返回一次 |
-| `hold({ keys, at, down, button }, { signal })` (可选) | 从现在起按着这些键, 指针在这里, 按下或松开. 没有写到的保持原样. `button` 是 `left`, `middle` 或 `right` |
+| `hold({ keys, at, by, down, button }, { signal })` (可选) | 从现在起按着这些键, 指针在这里, 按下或松开. 没有写到的保持原样. `by` 是从现在的位置再移动多少, 可以走出窗口, 用来转视角, 目前只有 Windows 窗口支持. `button` 是 `left`, `middle` 或 `right` |
 | `raw(method, params, { signal })` (可选) | 直接发一条底层的输入消息, 目前只有网页支持 |
 | `shapes()` (可选) | `{ t, width, height, shapes: [{ id, kind, x, y, w, h, angle }] }`, 看得见但没有文字的东西, 整个被别的图片或色块盖住的不算. `x` 和 `y` 是中心, 同一个东西编号不变 |
 | `pixels(area, columns)` (可选) | `{ width, height, data }`, 一小块画面的颜色, 每点 3 个字节 |
@@ -158,7 +160,7 @@ AI 用来记账和定计划的表格, 让思考过程看得见. 不需要授权,
 | --- | --- |
 | `alice open <网址>` | 在给 AI 的浏览器里打开网页 |
 | `alice windows` | 列出窗口 |
-| `alice play <pid> --minutes 30` | 选定窗口并授权主控, 到时收回. `--watch` 只看不动, `--scripts` 允许 AI 运行小脚本, `--live` 表示正在录实况或直播, 快冷场时提醒 AI |
+| `alice play <pid> --minutes 30` | 选定窗口并授权主控, 到时收回. `--watch` 只看不动, `--scripts` 允许 AI 运行小脚本, `--live` 表示正在录实况或直播, 快冷场时提醒 AI. `--awake` 让游戏以为自己还在前台 |
 | `alice tell <文字>` | 对 AI 说话 |
 | `alice stop` | 立即停手并静音, 保留授权. 用户再次说话之前, `act` 一律返回 `not_sent` 和 `stopped` |
 | `alice release` | 收回授权 |
